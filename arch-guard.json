@@ -1,11 +1,34 @@
 {
-  "preset": "clean",
   "rules": [
     {
-      "name": "No legacy heavy libraries",
+      "name": "Engine does not depend on its entry points or reporters",
+      "from": "src/{types,checker,parser,tsconfig,presets,baseline,config,files,version,agent-setup}.ts",
+      "deny": ["src/index{,.*}", "src/mcp{,.*}", "src/reporters/**"],
+      "fixHint": "Keep the engine usable from both the CLI and the MCP server: move the shared part into the engine, and call it from src/index.ts or src/mcp.ts."
+    },
+    {
+      "name": "Reporters only turn results into output",
+      "from": "src/reporters/**",
+      "deny": ["src/{index,mcp,checker,parser,tsconfig,presets,baseline,config,files,version,agent-setup}{,.*}"],
+      "fixHint": "Pass the data a reporter needs as arguments; it may import only src/types."
+    },
+    {
+      "name": "The MCP server does not depend on the CLI",
+      "from": "src/mcp.ts",
+      "deny": ["src/index{,.*}", "picocolors"],
+      "fixHint": "The MCP server speaks JSON-RPC on stdout: no CLI code, no terminal colours."
+    },
+    {
+      "name": "Only the CLI prints in colour",
+      "from": "src/{types,checker,parser,tsconfig,presets,baseline,config,files,version,agent-setup}.ts",
+      "deny": ["picocolors"],
+      "fixHint": "Return data or throw ConfigError; src/index.ts decides how to show it."
+    },
+    {
+      "name": "Source never imports tests",
       "from": "src/**",
-      "deny": ["moment", "lodash"],
-      "fixHint": "Use date-fns/dayjs instead of moment, and native ES methods or lodash-es instead of lodash."
+      "deny": ["test/**"]
     }
-  ]
+  ],
+  "unrestricted": ["test/**", "tsup.config.ts"]
 }
