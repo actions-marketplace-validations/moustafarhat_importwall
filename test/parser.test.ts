@@ -74,7 +74,7 @@ test('reads <script> blocks in .svelte files and ignores markup', () => {
   ]);
 });
 
-test('accepts whitespace before > in a closing </script > tag', () => {
+test('accepts whitespace and attributes in a closing </script > tag', () => {
   const vue = [
     '<script>',
     "import a from './a';",
@@ -82,7 +82,7 @@ test('accepts whitespace before > in a closing </script > tag', () => {
     '<template><p>{{ x }}</p></template>',
     '<script setup lang="ts">',
     "import b from './b';",
-    '</script\n>',
+    '</script\n  data-x>',
     '',
   ].join('\n');
   assert.deepEqual(importsOf(vue, 'C.vue'), [
