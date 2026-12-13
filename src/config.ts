@@ -102,8 +102,13 @@ export function loadConfig(
   return { config: effective, fromFile: false, activePreset };
 }
 
-export function initConfig(targetDir: string, preset: PresetName = 'clean'): string {
+/** Writes a starter arch-guard.json, unless one exists: an existing config is never overwritten. */
+export function initConfig(
+  targetDir: string,
+  preset: PresetName = 'clean'
+): { configPath: string; created: boolean } {
   const configPath = path.join(targetDir, CONFIG_FILENAME);
+  if (existsSync(configPath)) return { configPath, created: false };
   const starter: ArchGuardConfig = {
     preset,
     rules: [
@@ -116,5 +121,5 @@ export function initConfig(targetDir: string, preset: PresetName = 'clean'): str
     ],
   };
   writeFileSync(configPath, JSON.stringify(starter, null, 2) + '\n', 'utf-8');
-  return configPath;
+  return { configPath, created: true };
 }

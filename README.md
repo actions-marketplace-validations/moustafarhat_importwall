@@ -83,6 +83,22 @@ The MCP `scan_architecture` result carries the same numbers in `notCheckedByAnyR
 | `1` | New violations found |
 | `2` | Setup error: config file missing, invalid JSON, unknown preset, or parser engine failed to load |
 
+## Set up AI coding agents in one command
+
+```bash
+npx arch-guard init --preset fsd --agent
+```
+
+This writes, without touching anything you already have:
+
+- `arch-guard.json`, only if there is none (init never overwrites it)
+- the arch-guard MCP server in `.mcp.json` (Claude Code), and in `.cursor/mcp.json` / `.vscode/mcp.json` if those folders exist. Other servers are kept; an existing `arch-guard` entry is left as is.
+- a short instruction block in `CLAUDE.md` and `AGENTS.md` asking the agent to call `check_import` before adding an import. If neither file exists, it creates `AGENTS.md` and a `CLAUDE.md` that imports it. Running it again refreshes the block instead of adding a second one.
+
+Restart your agent afterwards. Claude Code asks you to approve project MCP servers from `.mcp.json` the first time.
+
+In our test, Claude Code given a task whose obvious solution broke an FSD layer rule called `check_import` first, got `FORBIDDEN`, left the file unchanged and proposed allowed alternatives.
+
 ## MCP Server Integration (AI Agents)
 
 Add `arch-guard` to your MCP config so AI agents verify imports **before** writing code:

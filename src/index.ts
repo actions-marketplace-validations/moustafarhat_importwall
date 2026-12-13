@@ -3,6 +3,7 @@ import { existsSync, statSync, writeFileSync } from 'node:fs';
 import pc from 'picocolors';
 import { ConfigError, initConfig, loadConfig } from './config.js';
 import { listSourceFiles } from './files.js';
+import { setupAgent, type SetupResult } from './agent-setup.js';
 import { VERSION } from './version.js';
 import { isValidPreset } from './presets.js';
 import { loadTsConfigResolver } from './tsconfig.js';
@@ -27,7 +28,9 @@ arch-guard — architecture boundaries for JS/TS projects
 
 Usage:
   arch-guard [dir] [options]          Check architecture (default: current directory)
-  arch-guard init [--preset <name>]   Create arch-guard.json in the current directory
+  arch-guard init [--preset <name>] [--agent]
+                                      Create arch-guard.json (never overwrites); --agent also adds the
+                                      MCP server and agent instructions (CLAUDE.md / AGENTS.md)
   arch-guard mcp [dir] [--config f]   Start the MCP server (stdio) for AI coding agents
 
 Options:
@@ -43,6 +46,16 @@ Options:
 
 Exit codes: 0 no new violations · 1 new violations found · 2 setup error
 `;
+
+function printAgentSetup(results: SetupResult[]) {
+  const icon: Record<SetupResult['action'], string> = { created: '✅', updated: '✏️ ', unchanged: '·', skipped: '⚠️ ' };
+  console.log(pc.cyan('\n🤖 AI agent setup'));
+  for (const r of results) {
+    const line = `   ${icon[r.action]} ${r.file} ${pc.dim(r.action + (r.note ? ` (${r.note})` : ''))}`;
+    console.log(r.action === 'skipped' ? pc.yellow(line) : line);
+  }
+  console.log(pc.dim('   Restart your agent (or reload MCP servers) so it picks up arch-guard.'));
+}
 
 const COVERAGE_GROUPS_SHOWN = 4;
 
@@ -90,8 +103,14 @@ async function run() {
       throw new ConfigError(`Unknown preset "${presetFlag}". Use one of: fsd, nextjs-app, clean, monorepo.`);
     }
     const chosenPreset = presetFlag && isValidPreset(presetFlag) ? presetFlag : 'clean';
-    const created = initConfig(process.cwd(), chosenPreset);
-    console.log(pc.green(`\n✅ Created starter config (${chosenPreset} preset) at ${created}\n`));
+    const { configPath, created } = initConfig(process.cwd(), chosenPreset);
+    console.log(
+      created
+        ? pc.green(`\n✅ Created starter config (${chosenPreset} preset) at ${configPath}`)
+        : pc.yellow(`\nℹ️  Kept the existing ${configPath} (init never overwrites it)`)
+    );
+    if (args.includes('--agent')) printAgentSetup(setupAgent(process.cwd()));
+    console.log('');
     return;
   }
 
