@@ -1,0 +1,11 @@
+{
+  "preset": "clean",
+  "rules": [
+    {
+      "name": "No legacy heavy libraries",
+      "from": "src/**",
+      "deny": ["moment", "lodash"],
+      "fixHint": "Use date-fns/dayjs instead of moment, and native ES methods or lodash-es instead of lodash."
+    }
+  ]
+}

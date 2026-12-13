@@ -1,0 +1,50 @@
+{
+  "name": "arch-guard",
+  "version": "0.5.0",
+  "description": "Zero-config Frontend Architecture Guard CLI with Presets, Baseline/Ratchet mode, MCP Server for AI Agents, Fix Hints, Monorepo support, Mermaid PR graphs, and SARIF.",
+  "type": "module",
+  "bin": {
+    "arch-guard": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit && tsc -p test/tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "keywords": [
+    "architecture",
+    "boundaries",
+    "mcp",
+    "ai-agents",
+    "fsd",
+    "nextjs",
+    "monorepo",
+    "sarif",
+    "linter",
+    "frontend",
+    "mermaid",
+    "cli",
+    "ci"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "fast-glob": "^3.3.2",
+    "oxc-parser": "0.162.0",
+    "picocolors": "^1.1.1",
+    "picomatch": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/picomatch": "^4.0.0",
+    "tsup": "^8.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "optionalDependencies": {
+    "@oxc-parser/binding-wasm32-wasi": "0.162.0"
+  }
+}

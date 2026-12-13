@@ -1,0 +1,82 @@
+# 🛡️ arch-guard
+
+Zero-config Frontend Architecture Guard CLI with **Built-in Presets (`fsd`, `nextjs-app`, `clean`, `monorepo`)**, **Baseline/Ratchet Mode**, **MCP Server for AI Coding Agents**, **Fix Hints**, **`tsconfig.json` `@/*` Path Alias support**, **Mermaid PR Graphs**, and **SARIF**.
+
+## Quick Start
+
+```bash
+npm install
+npm run build
+
+# Generate starter config (fsd | nextjs-app | clean | monorepo)
+node dist/index.js init --preset fsd
+
+# Run architecture check
+node dist/index.js
+
+# Legacy projects: snapshot existing violations into arch-baseline.json
+node dist/index.js --update-baseline
+
+# Start as an MCP Server (stdio) for Claude Code / Cursor / VS Code Copilot
+node dist/index.js mcp
+
+# Export SARIF for GitHub Code Scanning / inline PR annotations
+node dist/index.js --format sarif --out arch-results.sarif
+
+# Use a config file stored somewhere else
+node dist/index.js ./apps/web --config ./configs/arch-guard.web.json
+
+# All commands and options
+node dist/index.js --help
+```
+
+## What it checks
+
+- **Files:** `.ts .tsx .mts .cts .js .jsx .mjs .cjs`, plus the `<script>` blocks of `.vue` and `.svelte` files.
+- **Imports:** `import` / `import type`, `export … from`, dynamic `import('…')` and `require('…')` with a string literal.
+- **Paths:** relative imports and `tsconfig.json` / `jsconfig.json` `paths` aliases (comments and trailing commas in tsconfig are fine).
+
+## Exit codes
+
+| Code | Meaning |
+| :--- | :--- |
+| `0` | No new violations (violations recorded in `arch-baseline.json` are ignored) |
+| `1` | New violations found |
+| `2` | Setup error: config file missing, invalid JSON, unknown preset, or parser engine failed to load |
+
+## MCP Server Integration (AI Agents)
+
+Add `arch-guard` to your MCP config so AI agents verify imports **before** writing code:
+
+```json
+{
+  "mcpServers": {
+    "arch-guard": {
+      "command": "npx",
+      "args": ["arch-guard", "mcp"]
+    }
+  }
+}
+```
+
+Exposed MCP tools:
+- `check_import(sourceFile, importSpecifier)`: Instant pre-flight check for a single import.
+- `scan_architecture()`: Runs a full architecture audit and returns new violations + fix hints (violations in `arch-baseline.json` are left out and counted in `baselineSuppressed`).
+
+The config is read on every tool call, so edits to `arch-guard.json` apply without restarting the server. Pass `--config <file>` after `mcp` to use a different file.
+
+## Parser engine
+
+arch-guard parses code with [oxc-parser](https://oxc.rs). It uses oxc's native binary and falls back to its WebAssembly build (`@oxc-parser/binding-wasm32-wasi`, an optional dependency) when the OS blocks unsigned native binaries, such as Windows Smart App Control. If neither loads, arch-guard exits with code `2` and says why; reinstall without `--omit=optional`.
+
+## Development
+
+```bash
+npm run typecheck   # src and tests
+npm test            # node:test suite, runs the CLI and MCP server against fixture projects
+npm run build
+```
+
+## License
+
+MIT

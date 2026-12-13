@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Logs & Reports
+*.log
+arch-violations.md
+arch-results.sarif
+.DS_Store
+Thumbs.db
+.env
+.env.local

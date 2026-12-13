@@ -1,0 +1,193 @@
+import path from 'node:path';
+import { writeFileSync } from 'node:fs';
+import pc from 'picocolors';
+import { ConfigError, initConfig, loadConfig } from './config.js';
+import { listSourceFiles } from './files.js';
+import { VERSION } from './version.js';
+import { isValidPreset } from './presets.js';
+import { loadTsConfigResolver } from './tsconfig.js';
+import { extractImports } from './parser.js';
+import { checkArchitecture } from './checker.js';
+import { filterByBaseline, saveBaseline } from './baseline.js';
+import { buildMermaidGraph, buildPrCommentMarkdown } from './reporters/mermaid.js';
+import { buildSarifReport } from './reporters/sarif.js';
+import { startMcpServer } from './mcp.js';
+import type { ExtractedImport } from './types.js';
+
+function getFlagValue(args: string[], flag: string): string | undefined {
+  const idx = args.indexOf(flag);
+  if (idx !== -1 && idx + 1 < args.length) {
+    return args[idx + 1];
+  }
+  return undefined;
+}
+
+const HELP = `
+arch-guard — architecture boundaries for JS/TS projects
+
+Usage:
+  arch-guard [dir] [options]          Check architecture (default: current directory)
+  arch-guard init [--preset <name>]   Create arch-guard.json in the current directory
+  arch-guard mcp [dir] [--config f]   Start the MCP server (stdio) for AI coding agents
+
+Options:
+  --config <file>        Use this config file instead of <dir>/arch-guard.json
+  --preset <name>        Use a built-in preset: fsd | nextjs-app | clean | monorepo
+  --update-baseline      Record current violations in arch-baseline.json and exit
+  --format sarif         Output SARIF (use with --out)
+  --mermaid              Print a Mermaid graph of violations
+  --pr-comment           Print a Markdown PR comment (with Mermaid graph)
+  --out <file>           Write output to a file
+  -h, --help             Show this help
+  -v, --version          Show the version
+
+Exit codes: 0 no new violations · 1 new violations found · 2 setup error
+`;
+
+async function run() {
+  const args = process.argv.slice(2);
+
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(HELP);
+    return;
+  }
+  if (args.includes('--version') || args.includes('-v')) {
+    console.log(VERSION);
+    return;
+  }
+
+  const presetFlag = getFlagValue(args, '--preset');
+  const configFlag = getFlagValue(args, '--config');
+  const configFile = configFlag ? path.resolve(process.cwd(), configFlag) : undefined;
+
+  if (args[0] === 'init') {
+    if (presetFlag && !isValidPreset(presetFlag)) {
+      throw new ConfigError(`Unknown preset "${presetFlag}". Use one of: fsd, nextjs-app, clean, monorepo.`);
+    }
+    const chosenPreset = presetFlag && isValidPreset(presetFlag) ? presetFlag : 'clean';
+    const created = initConfig(process.cwd(), chosenPreset);
+    console.log(pc.green(`\n✅ Created starter config (${chosenPreset} preset) at ${created}\n`));
+    return;
+  }
+
+  if (args[0] === 'mcp') {
+    const dirArg = args.slice(1).find((a, i, rest) => !a.startsWith('-') && rest[i - 1] !== '--config');
+    const mcpDir = dirArg ? path.resolve(process.cwd(), dirArg) : process.cwd();
+    loadConfig(mcpDir, undefined, configFile); // fail fast on a bad config before serving
+    startMcpServer(mcpDir, configFile);
+    return;
+  }
+
+  const mermaidOnly = args.includes('--mermaid');
+  const prComment = args.includes('--pr-comment');
+  const updateBaseline = args.includes('--update-baseline');
+  const format = getFlagValue(args, '--format');
+  const outFile = getFlagValue(args, '--out');
+
+  const valueFlagIndices = new Set<number>();
+  for (const flag of ['--out', '--preset', '--format', '--config']) {
+    const idx = args.indexOf(flag);
+    if (idx !== -1) valueFlagIndices.add(idx + 1);
+  }
+
+  const targetArg = args.find((a, i) => !a.startsWith('-') && !valueFlagIndices.has(i));
+  const targetDir = targetArg ? path.resolve(process.cwd(), targetArg) : process.cwd();
+  const start = performance.now();
+
+  const { config, fromFile, activePreset, configPath } = loadConfig(targetDir, presetFlag, configFile);
+  const tsResolver = loadTsConfigResolver(targetDir);
+
+  const normalizedFiles = await listSourceFiles(targetDir);
+  const fileImports = new Map<string, ExtractedImport[]>();
+
+  for (const file of normalizedFiles) {
+    const absPath = path.resolve(targetDir, file);
+    fileImports.set(file, extractImports(absPath));
+  }
+
+  const allViolations = checkArchitecture(fileImports, config, tsResolver);
+
+  if (updateBaseline) {
+    const baselinePath = saveBaseline(targetDir, allViolations);
+    console.log(
+      pc.green(`\n📌 Baseline updated at ${baselinePath} (${allViolations.length} existing violations recorded).\n`)
+    );
+    return;
+  }
+
+  const { active: violations, suppressedCount, hasBaseline } = filterByBaseline(
+    targetDir,
+    allViolations
+  );
+  const duration = ((performance.now() - start) / 1000).toFixed(2);
+
+  if (format === 'sarif') {
+    const sarif = buildSarifReport(violations);
+    if (outFile) {
+      writeFileSync(path.resolve(process.cwd(), outFile), sarif + '\n', 'utf-8');
+    } else {
+      console.log(sarif);
+    }
+    process.exit(violations.length > 0 ? 1 : 0);
+  }
+
+  if (mermaidOnly) {
+    const output = buildMermaidGraph(violations);
+    if (outFile) {
+      writeFileSync(path.resolve(process.cwd(), outFile), output + '\n', 'utf-8');
+    } else {
+      console.log(output);
+    }
+    process.exit(violations.length > 0 ? 1 : 0);
+  }
+
+  if (prComment) {
+    const md = buildPrCommentMarkdown(violations, normalizedFiles.length, suppressedCount);
+    if (outFile) {
+      const resolvedOut = path.resolve(process.cwd(), outFile);
+      writeFileSync(resolvedOut, md + '\n', 'utf-8');
+      console.log(pc.cyan(`📝 PR Markdown report written to ${resolvedOut}`));
+    } else {
+      console.log(md);
+    }
+    process.exit(violations.length > 0 ? 1 : 0);
+  }
+
+  console.log(pc.cyan(`\n🛡️  arch-guard — Checking architecture in ${targetDir}`));
+  const infoParts = [
+    fromFile && configPath ? path.relative(targetDir, configPath) || configPath : 'zero-config defaults',
+    activePreset ? `preset: ${activePreset}` : null,
+    tsResolver.aliases.length > 0 ? `${tsResolver.aliases.length} tsconfig path alias(es)` : null,
+    hasBaseline ? `baseline active (${suppressedCount} suppressed)` : null,
+  ].filter(Boolean);
+  console.log(pc.dim(`   Config: ${infoParts.join(' · ')}`) + '\n');
+
+  if (violations.length === 0) {
+    console.log(
+      pc.green(`✅ Passed! 0 new architecture violations across ${normalizedFiles.length} files (${duration}s)\n`)
+    );
+    process.exit(0);
+  }
+
+  console.log(pc.red(`❌ Found ${violations.length} architecture violation(s) in ${duration}s:\n`));
+
+  for (const v of violations) {
+    console.log(`  ${pc.bold(pc.red('RULE:'))} ${v.ruleName}`);
+    console.log(`  ${pc.white(v.sourceFile)}${pc.dim(`:${v.line}`)} ${pc.red('──❌──>')} ${pc.yellow(v.target)}`);
+    if (v.fixHint) {
+      console.log(`  ${pc.cyan('💡 HINT:')} ${v.fixHint}`);
+    }
+    console.log('');
+  }
+
+  process.exit(1);
+}
+
+run().catch((err) => {
+  if (err instanceof ConfigError) {
+    console.error(pc.red(`arch-guard: ${err.message}`));
+  } else {
+    console.error(pc.red('Fatal error in arch-guard:'), err);
+  }
+  process.exit(2);
+});
