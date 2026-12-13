@@ -1,0 +1,76 @@
+name: Bug report
+description: An import is reported wrongly or missed, or arch-guard fails to run.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! The smaller the example, the faster it gets fixed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: |
+        `src/features/cart/index.ts` imports `@/features/auth`, and arch-guard reports no violation.
+        I expected a cross-import violation with the fsd preset.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The command you ran, and the smallest files that show the problem (file path + the import line).
+      placeholder: |
+        npx arch-guard --preset fsd
+
+        src/features/cart/index.ts:
+          import { login } from '@/features/auth';
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: arch-guard.json and tsconfig paths
+      description: Your `arch-guard.json`, and the `paths` / `baseUrl` / `extends` part of your tsconfig if aliases are involved.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: arch-guard version
+      description: Output of `npx arch-guard --version`, or the Action tag (e.g. `@v1`).
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - CLI
+        - MCP server (AI agent)
+        - GitHub Action
+        - init / init --agent
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Output of `node --version`.
+      placeholder: v22.13.0
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Full output, screenshots, or the agent conversation for MCP issues.

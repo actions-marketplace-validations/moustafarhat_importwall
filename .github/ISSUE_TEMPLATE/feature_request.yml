@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a new option, output or integration.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [Roadmap](../blob/main/README.md#roadmap) first; it may already be planned.
+        For a whole new architecture style, use the **Preset request** form instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      placeholder: In our monorepo, packages import each other by package name (`@acme/ui`), and arch-guard only understands paths.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      placeholder: Resolve workspace package names to their folders, so rules on `packages/ui/**` apply to `@acme/ui` imports too.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered

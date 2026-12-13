@@ -5,7 +5,7 @@ import { ConfigError, initConfig, loadConfig } from './config.js';
 import { listSourceFiles } from './files.js';
 import { setupAgent, type SetupResult } from './agent-setup.js';
 import { VERSION } from './version.js';
-import { isValidPreset } from './presets.js';
+import { PRESET_NAMES, isValidPreset } from './presets.js';
 import { loadTsConfigResolver } from './tsconfig.js';
 import { extractImports } from './parser.js';
 import { checkArchitecture, summarizeCoverage, type CoverageSummary } from './checker.js';
@@ -35,7 +35,7 @@ Usage:
 
 Options:
   --config <file>        Use this config file instead of <dir>/arch-guard.json
-  --preset <name>        Use a built-in preset: fsd | nextjs-app | clean | monorepo
+  --preset <name>        Use a built-in preset: ${PRESET_NAMES.join(' | ')}
   --update-baseline      Record current violations in arch-baseline.json and exit
   --format sarif         Output SARIF (use with --out)
   --mermaid              Print a Mermaid graph of violations
@@ -100,7 +100,7 @@ async function run() {
 
   if (args[0] === 'init') {
     if (presetFlag && !isValidPreset(presetFlag)) {
-      throw new ConfigError(`Unknown preset "${presetFlag}". Use one of: fsd, nextjs-app, clean, monorepo.`);
+      throw new ConfigError(`Unknown preset "${presetFlag}". Use one of: ${PRESET_NAMES.join(', ')}.`);
     }
     const chosenPreset = presetFlag && isValidPreset(presetFlag) ? presetFlag : 'clean';
     const { configPath, created } = initConfig(process.cwd(), chosenPreset);

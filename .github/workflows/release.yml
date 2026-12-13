@@ -1,0 +1,139 @@
+name: Release
+
+# Bump "version" in package.json, add a CHANGELOG entry, merge to main: this workflow then
+# tests, packs and publishes release v<version>. Pushes without a version bump do nothing.
+# Pull requests run the same build and pack, without publishing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        name: Decide whether to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "pull_request" ] || [ "$REF" != "refs/heads/main" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Not on main: build and pack only."
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "v$version already exists: nothing to release."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing v$version."
+          fi
+
+  package:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Check the changelog has an entry for this version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: grep -q "^## \[$VERSION\]" CHANGELOG.md || { echo "CHANGELOG.md has no '## [$VERSION]' entry"; exit 1; }
+      - name: Pack
+        run: npm pack
+      - name: Smoke-test the packed CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+          npm install "$GITHUB_WORKSPACE"/arch-guard-*.tgz
+          npx arch-guard --version
+          npx arch-guard --help > /dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: arch-guard-*.tgz
+          if-no-files-found: error
+
+  release:
+    needs: [version, package]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # tag, release, and the floating major tag
+      id-token: write # npm provenance
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      # npm is opt-in: set the repository variable NPM_PUBLISH=true (and the NPM_TOKEN secret, or an npm
+      # trusted publisher) once the repo is public. Provenance needs a public repository.
+      - name: Publish to npm
+        if: vars.NPM_PUBLISH == 'true' && !github.event.repository.private
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish arch-guard-*.tgz --provenance --access public
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<EOF
+
+          ## Install
+
+          | Use | How |
+          | :-- | :-- |
+          | CLI | \`npx arch-guard@$VERSION --preset fsd\` |
+          | AI agents (MCP) | \`npx arch-guard@$VERSION init --agent\` |
+          | GitHub Action | \`uses: ${GITHUB_REPOSITORY}@v$VERSION\` (or \`@v${VERSION%%.*}\` for the latest ${VERSION%%.*}.x) |
+          | Without npm | download \`arch-guard-$VERSION.tgz\` below and run \`npm install -g ./arch-guard-$VERSION.tgz\` |
+          EOF
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
+          body_path: notes.md
+          files: arch-guard-*.tgz
+          generate_release_notes: true
+
+      # GitHub Actions users pin the major version (uses: owner/arch-guard@v1); keep that tag on the latest release.
+      - name: Move the major version tag
+        run: |
+          major="v${VERSION%%.*}"
+          # HEAD is the commit the release tag was just created on.
+          git tag -f "$major" HEAD
+          git push -f origin "refs/tags/$major"

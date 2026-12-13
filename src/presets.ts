@@ -127,6 +127,8 @@ export const PRESETS: Record<PresetName, ArchGuardConfig> = {
   },
 };
 
+export const PRESET_NAMES = Object.keys(PRESETS) as PresetName[];
+
 export function isValidPreset(name: string): name is PresetName {
-  return name === 'fsd' || name === 'nextjs-app' || name === 'clean' || name === 'monorepo';
+  return Object.prototype.hasOwnProperty.call(PRESETS, name);
 }

@@ -1,8 +1,23 @@
+<div align="center">
+
 # 🛡️ arch-guard
 
 **Import boundaries for JS/TS projects, checked in CI, in pull requests, and by your AI coding agent before it writes the import.**
 
-Your architecture lives in a diagram and a `CLAUDE.md` that says "we use Feature-Sliced Design". Nothing enforces it. Six months later `shared/` imports from `features/`, two features reach into each other's internals, and an AI agent adds three more such imports a day because they compile.
+[![CI](https://github.com/moustafarhat/arch-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/moustafarhat/arch-guard/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/moustafarhat/arch-guard?sort=semver)](https://github.com/moustafarhat/arch-guard/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js 22.13+](https://img.shields.io/badge/node-%E2%89%A522.13-339933)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)](https://www.typescriptlang.org/)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+`npx arch-guard --preset fsd`
+
+Free · Open source · Runs locally, no network requests
+
+</div>
+
+Your architecture lives in a diagram and a `CLAUDE.md` that says "we use Feature-Sliced Design". Nothing enforces it. Six months later `shared/` imports from `features/`, two features reach into each other's internals, and AI agents keep adding more, because those imports compile.
 
 arch-guard turns those rules into a check:
 
@@ -44,6 +59,8 @@ npx arch-guard --preset fsd
 - [What it checks](#what-it-checks)
 - [How it compares](#how-it-compares)
 - [CLI reference](#cli-reference)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
 
 ## Quick start
 
@@ -58,7 +75,7 @@ npx arch-guard
 npx arch-guard --update-baseline
 ```
 
-Requires Node.js 20.19+ or 22.13+.
+Requires Node.js 22.13 or newer.
 
 ## AI coding agents
 
@@ -274,6 +291,40 @@ npm run typecheck   # src and tests
 npm test            # node:test; runs the CLI and the MCP server against fixture projects
 npm run build
 ```
+
+Project layout and how to add a preset: [CONTRIBUTING.md](CONTRIBUTING.md#where-things-live).
+
+### Releases are automatic
+
+Bump `version` in `package.json`, add the entry to `CHANGELOG.md`, and merge to `main`. The release workflow tests and packs it, publishes GitHub release `v<version>` with the package attached, and moves the `v1`-style major tag the Action is used by.
+
+## Roadmap
+
+- [x] Presets for Feature-Sliced Design, Next.js, clean architecture and monorepos
+- [x] MCP server and `init --agent` for Claude Code, Cursor and VS Code
+- [x] GitHub Action with a PR comment that stays up to date
+- [x] Baseline for existing codebases
+- [x] Report of files no rule checks
+- [x] Vue and Svelte `<script>` blocks, tsconfig `extends`
+- [ ] Monorepo workspace imports by package name (`@acme/ui` → `packages/ui`)
+- [ ] Group repeated violations in the PR comment
+- [ ] More presets: Angular, Remix, NestJS, hexagonal ([request one](https://github.com/moustafarhat/arch-guard/issues/new?template=preset_request.yml))
+- [ ] Parse files in parallel for very large repositories
+- [ ] As-you-type feedback in the editor through an ESLint rule
+
+## Contributing
+
+Bug reports, preset ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md): adding a preset is one object in one file, and the tests check it for you. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues [privately](SECURITY.md).
+
+If arch-guard is useful to you, a ⭐ helps others find it.
+
+## Contributors
+
+Thanks to everyone who has helped build arch-guard! ([How to contribute](CONTRIBUTING.md))
+
+<a href="https://github.com/moustafarhat/arch-guard/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=moustafarhat/arch-guard" alt="Contributors">
+</a>
 
 ## License
 
