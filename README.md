@@ -15,6 +15,8 @@
 
 Free · Open source · Runs locally, no network requests
 
+<img src="docs/demo.svg" width="860" alt="An AI agent calls check_import: an import from features/auth into features/cart is FORBIDDEN with a hint, the alternative import from entities/user is ALLOWED. Then npx importwall --preset fsd reports three FSD violations.">
+
 </div>
 
 Your architecture lives in a diagram and a `CLAUDE.md` that says "we use Feature-Sliced Design". Nothing enforces it. Six months later `shared/` imports from `features/`, two features reach into each other's internals, and AI agents keep adding more, because those imports compile.

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-label="importwall demo: an AI agent's import is forbidden by check_import, the allowed alternative passes, and the CLI reports three FSD violations">
+<style>
+text{font-family:ui-monospace,SFMono-Regular,'Cascadia Code',Menlo,Consolas,'Liberation Mono',monospace;font-size:14px}
+[class^="s"],[class^="t"]{opacity:0}
+@keyframes t0{0%,0.00%{opacity:0}0.05%,50.45%{opacity:1}50.50%,100%{opacity:0}}.t0{animation:t0 21.999999999999993s linear infinite}
+@keyframes s0l0{0%,1.82%{opacity:0}1.86%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l0{animation:s0l0 21.999999999999993s linear infinite}
+@keyframes s0l2{0%,6.36%{opacity:0}6.41%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l2{animation:s0l2 21.999999999999993s linear infinite}
+@keyframes s0l3{0%,10.91%{opacity:0}10.95%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l3{animation:s0l3 21.999999999999993s linear infinite}
+@keyframes s0l4{0%,12.27%{opacity:0}12.32%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l4{animation:s0l4 21.999999999999993s linear infinite}
+@keyframes s0l5{0%,12.73%{opacity:0}12.77%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l5{animation:s0l5 21.999999999999993s linear infinite}
+@keyframes s0l7{0%,19.55%{opacity:0}19.59%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l7{animation:s0l7 21.999999999999993s linear infinite}
+@keyframes s0l9{0%,24.09%{opacity:0}24.14%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l9{animation:s0l9 21.999999999999993s linear infinite}
+@keyframes s0l10{0%,28.64%{opacity:0}28.68%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l10{animation:s0l10 21.999999999999993s linear infinite}
+@keyframes s0l11{0%,29.09%{opacity:0}29.14%,50.45%{opacity:1}50.50%,100%{opacity:0}}.s0l11{animation:s0l11 21.999999999999993s linear infinite}
+@keyframes t1{0%,51.82%{opacity:0}51.86%,98.64%{opacity:1}98.68%,100%{opacity:0}}.t1{animation:t1 21.999999999999993s linear infinite}
+@keyframes s1l0{0%,53.64%{opacity:0}53.68%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l0{animation:s1l0 21.999999999999993s linear infinite}
+@keyframes s1l2{0%,58.18%{opacity:0}58.23%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l2{animation:s1l2 21.999999999999993s linear infinite}
+@keyframes s1l3{0%,59.09%{opacity:0}59.14%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l3{animation:s1l3 21.999999999999993s linear infinite}
+@keyframes s1l5{0%,61.82%{opacity:0}61.86%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l5{animation:s1l5 21.999999999999993s linear infinite}
+@keyframes s1l7{0%,64.55%{opacity:0}64.59%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l7{animation:s1l7 21.999999999999993s linear infinite}
+@keyframes s1l8{0%,65.45%{opacity:0}65.50%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l8{animation:s1l8 21.999999999999993s linear infinite}
+@keyframes s1l10{0%,68.18%{opacity:0}68.23%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l10{animation:s1l10 21.999999999999993s linear infinite}
+@keyframes s1l11{0%,69.09%{opacity:0}69.14%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l11{animation:s1l11 21.999999999999993s linear infinite}
+@keyframes s1l13{0%,71.82%{opacity:0}71.86%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l13{animation:s1l13 21.999999999999993s linear infinite}
+@keyframes s1l14{0%,72.73%{opacity:0}72.77%,98.64%{opacity:1}98.68%,100%{opacity:0}}.s1l14{animation:s1l14 21.999999999999993s linear infinite}
+
+</style>
+<rect width="960" height="420" rx="10" fill="#0d1117"/>
+<rect width="960" height="38" rx="10" fill="#161b22"/>
+<rect y="28" width="960" height="10" fill="#161b22"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f57"/><circle cx="42" cy="19" r="6" fill="#febc2e"/><circle cx="62" cy="19" r="6" fill="#28c840"/>
+<text class="t0" x="480" y="24" text-anchor="middle" fill="#8b949e" font-size="13">AI agent → importwall MCP server</text>
+<text class="s0l0" x="24" y="66" fill="#8b949e" xml:space="preserve"># Your AI agent wants to add an import. It asks importwall first (MCP tool check_import):</text>
+<text class="s0l2" x="24" y="110" fill="#d2a8ff" font-weight="600" xml:space="preserve">› check_import  src/features/cart/ui/CartButton.tsx  ←  @/features/auth/model/session</text>
+<text class="s0l3" x="24" y="132" fill="#f85149" font-weight="600" xml:space="preserve">FORBIDDEN: Cross-import: &quot;cart&quot; cannot import from &quot;auth&quot; (same layer: features)</text>
+<text class="s0l4" x="24" y="154" fill="#8b949e" xml:space="preserve">  Hint: Move the shared part down a layer (entities/shared), compose both slices in a</text>
+<text class="s0l5" x="24" y="176" fill="#8b949e" xml:space="preserve">  higher layer, or expose it via &quot;src/features/auth/@x/cart&quot;.</text>
+<text class="s0l7" x="24" y="220" fill="#8b949e" xml:space="preserve"># The agent changes its plan and checks the new import:</text>
+<text class="s0l9" x="24" y="264" fill="#d2a8ff" font-weight="600" xml:space="preserve">› check_import  src/features/cart/ui/CartButton.tsx  ←  @/entities/user</text>
+<text class="s0l10" x="24" y="286" fill="#3fb950" font-weight="600" xml:space="preserve">ALLOWED: Importing &quot;@/entities/user&quot; from &quot;src/features/cart/ui/CartButton.tsx&quot; complies</text>
+<text class="s0l11" x="24" y="308" fill="#3fb950" font-weight="600" xml:space="preserve">  with all architecture rules.</text>
+<text class="t1" x="480" y="24" text-anchor="middle" fill="#8b949e" font-size="13">Terminal / CI</text>
+<text class="s1l0" x="24" y="66" fill="#e6edf3" font-weight="600" xml:space="preserve">$ npx importwall --preset fsd</text>
+<text class="s1l2" x="24" y="110" fill="#79c0ff" xml:space="preserve">🛡️  importwall — Checking architecture in ./my-app</text>
+<text class="s1l3" x="24" y="132" fill="#8b949e" xml:space="preserve">   Config: importwall.json · preset: fsd · 1 tsconfig path alias(es)</text>
+<text class="s1l5" x="24" y="176" fill="#f85149" font-weight="600" xml:space="preserve">❌ Found 3 architecture violation(s) in 0.07s:</text>
+<text class="s1l7" x="24" y="220" fill="#d29922" xml:space="preserve">  RULE: FSD: entities cannot import from features, widgets, pages, or app</text>
+<text class="s1l8" x="24" y="242" fill="#e6edf3" xml:space="preserve">  src/entities/user/model/api.ts:1 ──❌──&gt; src/features/cart</text>
+<text class="s1l10" x="24" y="286" fill="#d29922" xml:space="preserve">  RULE: Cross-import: &quot;cart&quot; cannot import from &quot;auth&quot; (same layer: features)</text>
+<text class="s1l11" x="24" y="308" fill="#e6edf3" xml:space="preserve">  src/features/cart/ui/CartButton.tsx:2 ──❌──&gt; src/features/auth/model/session</text>
+<text class="s1l13" x="24" y="352" fill="#d29922" xml:space="preserve">  RULE: FSD: shared cannot import from upper layers</text>
+<text class="s1l14" x="24" y="374" fill="#e6edf3" xml:space="preserve">  src/shared/ui/Avatar.tsx:1 ──❌──&gt; src/entities/user</text>
+</svg>
