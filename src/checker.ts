@@ -161,12 +161,20 @@ export interface CoverageSummary {
   byDirectory: { directory: string; count: number }[];
 }
 
+/** A deny entry with glob characters (src/features/**) targets project files; a bare name targets a package. */
+function isPathPattern(pattern: string): boolean {
+  return /[*?[{]/.test(pattern);
+}
+
 /**
- * Finds files that no rule applies to: not matched by any rule's `from`, and not inside an isolated slice.
+ * Finds files that no boundary rule applies to: not matched by any rule's `from`, and not inside an isolated slice.
  * A pass says nothing about them, so the report should say how many there are.
  */
 export function summarizeCoverage(files: string[], config: ArchGuardConfig): CoverageSummary {
-  const fromMatchers = (config.rules ?? []).map((rule) => picomatch(rule.from));
+  // Only boundary rules count: a rule that just bans packages (moment, lodash) says nothing about architecture.
+  const fromMatchers = (config.rules ?? [])
+    .filter((rule) => rule.deny.some(isPathPattern))
+    .map((rule) => picomatch(rule.from));
   const isolations = Array.isArray(config.isolateFeatures)
     ? config.isolateFeatures
     : config.isolateFeatures

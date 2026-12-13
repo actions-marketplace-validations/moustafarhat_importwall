@@ -125,6 +125,16 @@ test('summarizeCoverage lists files no rule applies to, grouped by directory', (
 });
 
 test('summarizeCoverage reports nothing when every file is covered', () => {
-  const config: ArchGuardConfig = { rules: [{ name: 'all', from: '**', deny: ['x'] }] };
+  const config: ArchGuardConfig = { rules: [{ name: 'all', from: '**', deny: ['src/x/**'] }] };
   assert.equal(summarizeCoverage(['a.ts', 'src/b.ts'], config).uncoveredCount, 0);
+});
+
+test('summarizeCoverage ignores rules that only ban packages', () => {
+  // The zero-config default adds a src/** rule against moment/lodash; it must not make src/components look checked.
+  const config: ArchGuardConfig = {
+    ...PRESETS.fsd,
+    rules: [...(PRESETS.fsd.rules ?? []), { name: 'No legacy heavy libraries', from: 'src/**', deny: ['moment', 'lodash'] }],
+  };
+  const summary = summarizeCoverage(['src/shared/a.ts', 'src/components/b.tsx'], config);
+  assert.deepEqual(summary.byDirectory, [{ directory: 'src/components', count: 1 }]);
 });
