@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FSD_PROJECT, makeProject } from './helpers.js';
+import { FSD_PROJECT, FSD_VIOLATIONS, makeProject } from './helpers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = path.join(ROOT, 'src/index.ts');
@@ -22,11 +22,11 @@ function cli(args: string[], input?: string) {
 
 const countViolations = (out: string) => (out.match(/──❌──>/g) ?? []).length;
 
-test('finds all 7 violations in the FSD fixture and exits 1', () => {
+test('finds every violation in the FSD fixture and exits 1', () => {
   const dir = makeProject(FSD_PROJECT);
   const { code, out } = cli([dir]);
   assert.equal(code, 1, out);
-  assert.equal(countViolations(out), 7, out);
+  assert.equal(countViolations(out), FSD_VIOLATIONS, out);
 });
 
 test('baseline suppresses known violations but still fails on new ones', () => {
@@ -49,7 +49,7 @@ test('writes valid SARIF', () => {
   cli([dir, '--format', 'sarif', '--out', outFile]);
   const sarif = JSON.parse(readFileSync(outFile, 'utf-8'));
   assert.equal(sarif.version, '2.1.0');
-  assert.equal(sarif.runs[0].results.length, 7);
+  assert.equal(sarif.runs[0].results.length, FSD_VIOLATIONS);
 });
 
 test('--help and --version print and exit 0 without scanning', () => {
@@ -78,7 +78,7 @@ test('MCP server answers check_import and honours the baseline in scan_architect
   assert.deepEqual(responses.map((r) => r.id), [1, 2, 3], 'notification must not get a reply');
   assert.match(responses[1].result.content[0].text, /^FORBIDDEN/);
   const scan = JSON.parse(responses[2].result.content[0].text);
-  assert.equal(scan.baselineSuppressed, 7);
+  assert.equal(scan.baselineSuppressed, FSD_VIOLATIONS);
   assert.deepEqual(scan.violations, []);
 });
 
@@ -189,4 +189,16 @@ test('warns on stderr when tsconfig cannot be read, keeping SARIF on stdout vali
   });
   assert.match(r.stderr, /tsconfig: Cannot find "\.\/missing-base\.json"/);
   assert.equal(JSON.parse(r.stdout).version, '2.1.0');
+});
+
+test('"crossImports" in arch-guard.json reaches the fsd preset, and bad values are rejected', () => {
+  const relaxed = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "crossImports": "public-api" }' });
+  const r = cli([relaxed]);
+  // The cart -> auth import through auth's index is allowed again; the internal one still is not.
+  assert.equal(countViolations(r.out), FSD_VIOLATIONS - 1, r.out);
+
+  const bad = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "crossImports": "sometimes" }' });
+  const b = cli([bad]);
+  assert.equal(b.code, 2, b.out);
+  assert.match(b.out, /Invalid "crossImports": "sometimes"/);
 });

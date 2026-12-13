@@ -32,9 +32,12 @@ export const PRESETS: Record<PresetName, ArchGuardConfig> = {
         deny: ['src/app/**'],
       },
     ],
+    // FSD forbids imports between slices of the same layer (use @x for entities).
     isolateFeatures: [
-      { enabled: true, pattern: 'src/features/*', publicEntry: 'index' },
-      { enabled: true, pattern: 'src/entities/*', publicEntry: 'index' },
+      { enabled: true, pattern: 'src/features/*', publicEntry: 'index', crossImports: 'forbid' },
+      { enabled: true, pattern: 'src/entities/*', publicEntry: 'index', crossImports: 'forbid' },
+      { enabled: true, pattern: 'src/widgets/*', publicEntry: 'index', crossImports: 'forbid' },
+      { enabled: true, pattern: 'src/pages/*', publicEntry: 'index', crossImports: 'forbid' },
     ],
   },
 

@@ -34,6 +34,16 @@ function getFeatureName(filePath: string, featuresRoot: string): string | null {
   return slashIdx === -1 ? null : rest.slice(0, slashIdx);
 }
 
+/** Like getFeatureName, but an import of the slice root itself (`features/auth`) also names the slice. */
+function getTargetFeatureName(target: string, featuresRoot: string): string | null {
+  const prefix = featuresRoot.endsWith('/') ? featuresRoot : `${featuresRoot}/`;
+  if (!target.startsWith(prefix)) return null;
+  const rest = target.slice(prefix.length);
+  if (!rest) return null;
+  const slashIdx = rest.indexOf('/');
+  return slashIdx === -1 ? rest : rest.slice(0, slashIdx);
+}
+
 export function checkArchitecture(
   fileImports: Map<string, ExtractedImport[]>,
   config: ArchGuardConfig,
@@ -62,6 +72,7 @@ export function checkArchitecture(
     .map((iso) => ({
       featuresRoot: iso.pattern.replace(/\/\*.*$/, ''),
       publicEntry: iso.publicEntry ?? 'index',
+      crossImports: config.crossImports ?? iso.crossImports ?? 'public-api',
     }));
 
   for (const [sourceFile, imports] of fileImports.entries()) {
@@ -96,10 +107,30 @@ export function checkArchitecture(
       if (isInternal) {
         for (const iso of activeIsolations) {
           const sourceFeature = getFeatureName(sourceFile, iso.featuresRoot);
-          const targetFeature = getFeatureName(resolvedTarget, iso.featuresRoot);
+          const targetFeature = getTargetFeatureName(resolvedTarget, iso.featuresRoot);
 
           if (sourceFeature && targetFeature && sourceFeature !== targetFeature) {
             const targetPrefix = `${iso.featuresRoot}/${targetFeature}`;
+
+            // FSD's explicit cross-import API: entities/user/@x/order is meant for entities/order.
+            const crossApi = `${targetPrefix}/@x/${sourceFeature}`;
+            if (resolvedTarget === crossApi || resolvedTarget.startsWith(`${crossApi}.`)) continue;
+
+            if (iso.crossImports === 'forbid') {
+              const layer = iso.featuresRoot.split('/').pop();
+              violations.push({
+                ruleName: `Cross-import: "${sourceFeature}" cannot import from "${targetFeature}" (same layer: ${layer})`,
+                sourceFile,
+                target: resolvedTarget,
+                line: imp.line,
+                fixHint:
+                  'Move the shared part down a layer (entities/shared), compose both slices in a higher layer, ' +
+                  `or expose it via "${targetPrefix}/@x/${sourceFeature}". ` +
+                  'To allow imports through the public API instead, set "crossImports": "public-api".',
+              });
+              continue;
+            }
+
             const isPublicApi =
               resolvedTarget === targetPrefix ||
               resolvedTarget === `${targetPrefix}/${iso.publicEntry}` ||

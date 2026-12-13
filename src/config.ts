@@ -32,6 +32,7 @@ export function resolveEffectiveConfig(
         ...normalizeIsolations(presetConfig.isolateFeatures),
         ...normalizeIsolations(rawConfig.isolateFeatures),
       ],
+      ...(rawConfig.crossImports !== undefined ? { crossImports: rawConfig.crossImports } : {}),
     },
   };
 }
@@ -64,6 +65,11 @@ export function loadConfig(
     if (parsed.preset !== undefined && !isValidPreset(parsed.preset)) {
       throw new ConfigError(
         `Unknown preset "${parsed.preset}" in ${configPath}. Use one of: ${Object.keys(PRESETS).join(', ')}.`
+      );
+    }
+    if (parsed.crossImports !== undefined && parsed.crossImports !== 'forbid' && parsed.crossImports !== 'public-api') {
+      throw new ConfigError(
+        `Invalid "crossImports": ${JSON.stringify(parsed.crossImports)} in ${configPath}. Use "forbid" or "public-api".`
       );
     }
     const { effective, activePreset } = resolveEffectiveConfig(parsed, validCliPreset);

@@ -18,11 +18,43 @@ test('FSD preset blocks upward layer imports and allows downward ones', () => {
   assert.equal(v[0]!.target, 'src/features/auth');
 });
 
-test('feature isolation allows the public entry and blocks internals', () => {
+const publicApiConfig: ArchGuardConfig = {
+  isolateFeatures: { enabled: true, pattern: 'src/features/*', publicEntry: 'index' },
+};
+
+test('public-api mode (the default) allows the public entry and blocks internals', () => {
   const map = new Map([['src/features/cart/x.ts', at('../auth', '../auth/index', '../auth/model/store')]]);
-  const v = checkArchitecture(map, PRESETS.fsd);
+  const v = checkArchitecture(map, publicApiConfig);
   assert.deepEqual(v.map((x) => x.target), ['src/features/auth/model/store']);
   assert.match(v[0]!.ruleName, /Feature isolation/);
+});
+
+test('fsd preset forbids any import between slices of the same layer', () => {
+  const map = new Map([
+    ['src/features/cart/x.ts', at('../auth', '../auth/index', '../auth/model/store', '@/features/auth')],
+    ['src/entities/order/x.ts', at('../user')],
+    ['src/widgets/header/x.ts', at('../footer')],
+  ]);
+  const resolver = { baseUrl: '', aliases: [], warnings: [], resolve: (s: string) => (s.startsWith('@/') ? `src/${s.slice(2)}` : null) };
+  const v = checkArchitecture(map, PRESETS.fsd, resolver);
+  assert.equal(v.length, 6);
+  assert.ok(v.every((x) => /^Cross-import:/.test(x.ruleName)), v.map((x) => x.ruleName).join('\n'));
+  assert.match(v[0]!.ruleName, /"cart" cannot import from "auth" \(same layer: features\)/);
+});
+
+test('fsd preset allows the @x cross-import API meant for the importer only', () => {
+  const map = new Map([
+    ['src/entities/order/x.ts', at('../user/@x/order', '../user/@x/order.ts')],
+    ['src/entities/cart/x.ts', at('../user/@x/order')],
+  ]);
+  const v = checkArchitecture(map, PRESETS.fsd);
+  assert.deepEqual(v.map((x) => `${x.sourceFile} -> ${x.target}`), ['src/entities/cart/x.ts -> src/entities/user/@x/order']);
+});
+
+test('"crossImports": "public-api" relaxes the fsd preset', () => {
+  const map = new Map([['src/features/cart/x.ts', at('../auth', '../auth/model/store')]]);
+  const v = checkArchitecture(map, { ...PRESETS.fsd, crossImports: 'public-api' });
+  assert.deepEqual(v.map((x) => x.target), ['src/features/auth/model/store']);
 });
 
 test('a feature may import its own internals', () => {

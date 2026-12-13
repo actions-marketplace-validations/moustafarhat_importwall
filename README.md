@@ -36,6 +36,20 @@ node dist/index.js --help
 - **Imports:** `import` / `import type`, `export … from`, dynamic `import('…')` and `require('…')` with a string literal.
 - **Paths:** relative imports and `tsconfig.json` / `jsconfig.json` `paths` aliases (comments and trailing commas in tsconfig are fine).
 
+## Imports between slices (`fsd` preset)
+
+Like Feature-Sliced Design itself, the `fsd` preset forbids imports between slices of the same layer
+(`features/cart` → `features/auth`), even through the slice's `index`. The one exception is FSD's
+cross-import API: `entities/user/@x/order` may be imported by `entities/order` only.
+
+To adopt this gradually, allow imports through each slice's public entry instead:
+
+```json
+{ "preset": "fsd", "crossImports": "public-api" }
+```
+
+Or keep the strict rule and record today's violations with `--update-baseline`.
+
 ## Exit codes
 
 | Code | Meaning |

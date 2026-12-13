@@ -7,16 +7,27 @@ export interface BoundaryRule {
   fixHint?: string;
 }
 
+/**
+ * How slices under the same isolation root may import each other:
+ * - "forbid": not at all (Feature-Sliced Design), except through `<slice>/@x/<importer>`
+ * - "public-api": only through the slice's public entry (e.g. `features/auth` or `features/auth/index`)
+ */
+export type CrossImportMode = 'forbid' | 'public-api';
+
 export interface FeatureIsolationConfig {
   enabled: boolean;
   pattern: string;
   publicEntry?: string;
+  /** Default: "public-api". The fsd preset sets "forbid". */
+  crossImports?: CrossImportMode;
 }
 
 export interface ArchGuardConfig {
   preset?: PresetName;
   rules?: BoundaryRule[];
   isolateFeatures?: FeatureIsolationConfig | FeatureIsolationConfig[];
+  /** Overrides crossImports on every isolation, including the preset's. */
+  crossImports?: CrossImportMode;
 }
 
 export interface ExtractedImport {

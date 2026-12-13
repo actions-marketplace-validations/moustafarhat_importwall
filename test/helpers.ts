@@ -13,7 +13,13 @@ export function makeProject(files: Record<string, string>): string {
   return root;
 }
 
-/** A Feature-Sliced Design project with 7 known violations and several allowed imports. */
+/**
+ * Violations in FSD_PROJECT under the fsd preset: 6 layer violations plus 2 cross-imports
+ * from features/cart into features/auth (one internal, one through its index).
+ */
+export const FSD_VIOLATIONS = 8;
+
+/** A Feature-Sliced Design project with known violations and several allowed imports. */
 export const FSD_PROJECT: Record<string, string> = {
   'tsconfig.json': `{ // inline comment must not break parsing
   "compilerOptions": {
