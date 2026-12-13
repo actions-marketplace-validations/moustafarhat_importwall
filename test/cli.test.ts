@@ -242,3 +242,25 @@ test('"unrestricted" in importwall.json adds to the preset and moves files out o
   assert.equal(b.code, 2, b.out);
   assert.match(b.out, /Invalid "unrestricted"/);
 });
+
+test('check_import with a missing or empty argument is a tool error, not ALLOWED', () => {
+  const dir = makeProject(FSD_PROJECT);
+  const call = (id: number, args: Record<string, unknown>) => ({
+    jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'check_import', arguments: args },
+  });
+  const requests = [
+    call(1, {}),
+    call(2, { sourceFile: 'src/shared/x.ts' }),
+    call(3, { sourceFile: '', importSpecifier: '@/features/auth' }),
+    call(4, { sourceFile: 'src/shared/x.ts', importSpecifier: 42 }),
+    call(5, { sourceFile: 'src/shared/x.ts', importSpecifier: '@/features/auth' }),
+  ];
+  const { out } = cli(['mcp', dir], requests.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  // Tool calls are handled concurrently, so replies may arrive in any order.
+  const responses = out.trim().split('\n').map((l) => JSON.parse(l)).sort((a, b) => a.id - b.id);
+  for (const r of responses.slice(0, 4)) {
+    assert.equal(r.result.isError, true, `request ${r.id} should be a tool error`);
+    assert.match(r.result.content[0].text, /^ERROR: check_import needs "sourceFile" and "importSpecifier"/);
+  }
+  assert.match(responses[4].result.content[0].text, /^FORBIDDEN/);
+});
