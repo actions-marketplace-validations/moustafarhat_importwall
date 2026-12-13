@@ -202,3 +202,20 @@ test('"crossImports" in arch-guard.json reaches the fsd preset, and bad values a
   assert.equal(b.code, 2, b.out);
   assert.match(b.out, /Invalid "crossImports": "sometimes"/);
 });
+
+test('says how many files no rule checked, in the CLI and in MCP', () => {
+  const dir = makeProject({
+    ...FSD_PROJECT,
+    'src/components/ui/card.tsx': 'export const Card = 1;\n',
+    'src/components/ui/list.tsx': 'export const List = 1;\n',
+  });
+  const r = cli([dir]);
+  assert.match(r.out, /2 of 10 files are not checked by any rule: src\/components \(2\)/, r.out);
+
+  const fullyCovered = cli([makeProject(FSD_PROJECT)]);
+  assert.doesNotMatch(fullyCovered.out, /not checked by any rule/);
+
+  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'scan_architecture', arguments: {} } };
+  const scan = JSON.parse(JSON.parse(cli(['mcp', dir], JSON.stringify(request) + '\n').out.trim()).result.content[0].text);
+  assert.deepEqual(scan.notCheckedByAnyRule, { count: 2, byDirectory: [{ directory: 'src/components', count: 2 }] });
+});

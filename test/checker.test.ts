@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkArchitecture } from '../src/checker.js';
+import { checkArchitecture, summarizeCoverage } from '../src/checker.js';
 import { PRESETS } from '../src/presets.js';
 import type { ArchGuardConfig, ExtractedImport } from '../src/types.js';
 
@@ -101,4 +101,30 @@ test('fsd preset: src/app and src/pages are layers, not the Next.js routing fold
   // A src/pages slice importing src/widgets is a normal downward import.
   const map = new Map([['src/pages/home/x.ts', at('../../widgets/header')]]);
   assert.deepEqual(checkArchitecture(map, PRESETS.fsd), []);
+});
+
+test('summarizeCoverage lists files no rule applies to, grouped by directory', () => {
+  const files = [
+    'src/shared/ui/button.ts', // rule "from"
+    'src/features/cart/index.ts', // isolated slice
+    'src/components/ui/a.tsx',
+    'src/components/ui/b.tsx',
+    'src/components/c.tsx',
+    'app/page.tsx',
+    'next.config.ts',
+  ];
+  assert.deepEqual(summarizeCoverage(files, PRESETS.fsd), {
+    totalFiles: 7,
+    uncoveredCount: 5,
+    byDirectory: [
+      { directory: 'src/components', count: 3 },
+      { directory: '.', count: 1 },
+      { directory: 'app', count: 1 },
+    ],
+  });
+});
+
+test('summarizeCoverage reports nothing when every file is covered', () => {
+  const config: ArchGuardConfig = { rules: [{ name: 'all', from: '**', deny: ['x'] }] };
+  assert.equal(summarizeCoverage(['a.ts', 'src/b.ts'], config).uncoveredCount, 0);
 });

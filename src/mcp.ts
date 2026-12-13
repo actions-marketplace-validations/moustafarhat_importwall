@@ -5,7 +5,7 @@ import { VERSION } from './version.js';
 import { loadConfig } from './config.js';
 import { loadTsConfigResolver } from './tsconfig.js';
 import { extractImports } from './parser.js';
-import { checkArchitecture } from './checker.js';
+import { checkArchitecture, summarizeCoverage } from './checker.js';
 import { filterByBaseline } from './baseline.js';
 import type { ExtractedImport } from './types.js';
 
@@ -147,6 +147,9 @@ export function startMcpServer(targetDir: string, configFile?: string) {
                 totalFiles: files.length,
                 baselineSuppressed: suppressedCount,
                 ...(tsResolver.warnings.length > 0 ? { tsconfigWarnings: tsResolver.warnings } : {}),
+                notCheckedByAnyRule: (({ uncoveredCount, byDirectory }) => ({ count: uncoveredCount, byDirectory }))(
+                  summarizeCoverage(files, config)
+                ),
                 violations,
               },
               null,

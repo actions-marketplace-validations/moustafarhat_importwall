@@ -7,7 +7,7 @@ import { VERSION } from './version.js';
 import { isValidPreset } from './presets.js';
 import { loadTsConfigResolver } from './tsconfig.js';
 import { extractImports } from './parser.js';
-import { checkArchitecture } from './checker.js';
+import { checkArchitecture, summarizeCoverage, type CoverageSummary } from './checker.js';
 import { filterByBaseline, saveBaseline } from './baseline.js';
 import { buildMermaidGraph, buildPrCommentMarkdown } from './reporters/mermaid.js';
 import { buildSarifReport } from './reporters/sarif.js';
@@ -43,6 +43,21 @@ Options:
 
 Exit codes: 0 no new violations · 1 new violations found · 2 setup error
 `;
+
+const COVERAGE_GROUPS_SHOWN = 4;
+
+function printCoverage(coverage: CoverageSummary) {
+  if (coverage.uncoveredCount === 0) return;
+  const shown = coverage.byDirectory.slice(0, COVERAGE_GROUPS_SHOWN).map((g) => `${g.directory} (${g.count})`);
+  const more = coverage.byDirectory.length - shown.length;
+  console.log(
+    pc.yellow(
+      `ℹ️  ${coverage.uncoveredCount} of ${coverage.totalFiles} files are not checked by any rule: ` +
+        shown.join(', ') +
+        (more > 0 ? `, +${more} more` : '')
+    ) + '\n'
+  );
+}
 
 async function run() {
   const args = process.argv.slice(2);
@@ -173,6 +188,7 @@ async function run() {
     hasBaseline ? `baseline active (${suppressedCount} suppressed)` : null,
   ].filter(Boolean);
   console.log(pc.dim(`   Config: ${infoParts.join(' · ')}`) + '\n');
+  printCoverage(summarizeCoverage(normalizedFiles, config));
 
   if (violations.length === 0) {
     console.log(

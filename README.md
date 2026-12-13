@@ -53,6 +53,17 @@ To adopt this gradually, allow imports through each slice's public entry instead
 
 Or keep the strict rule and record today's violations with `--update-baseline`.
 
+## Files no rule checks
+
+A pass only covers files that some rule applies to. arch-guard says how many files are left out, so a
+folder outside your layers (for example `src/components` next to FSD layers) is not mistaken for clean:
+
+```
+ℹ️  113 of 633 files are not checked by any rule: src/components (90), app (20), +2 more
+```
+
+The MCP `scan_architecture` result carries the same numbers in `notCheckedByAnyRule`.
+
 ## Exit codes
 
 | Code | Meaning |

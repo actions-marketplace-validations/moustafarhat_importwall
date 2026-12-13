@@ -153,3 +153,47 @@ export function checkArchitecture(
 
   return violations;
 }
+
+export interface CoverageSummary {
+  totalFiles: number;
+  uncoveredCount: number;
+  /** Uncovered files grouped by their first two path segments, largest group first. */
+  byDirectory: { directory: string; count: number }[];
+}
+
+/**
+ * Finds files that no rule applies to: not matched by any rule's `from`, and not inside an isolated slice.
+ * A pass says nothing about them, so the report should say how many there are.
+ */
+export function summarizeCoverage(files: string[], config: ArchGuardConfig): CoverageSummary {
+  const fromMatchers = (config.rules ?? []).map((rule) => picomatch(rule.from));
+  const isolations = Array.isArray(config.isolateFeatures)
+    ? config.isolateFeatures
+    : config.isolateFeatures
+      ? [config.isolateFeatures]
+      : [];
+  const sliceRoots = isolations
+    .filter((iso) => iso.enabled)
+    .map((iso) => iso.pattern.replace(/\/\*.*$/, ''));
+
+  const uncovered = files.filter(
+    (file) =>
+      !fromMatchers.some((isMatch) => isMatch(file)) &&
+      !sliceRoots.some((root) => getFeatureName(file, root) !== null)
+  );
+
+  const counts = new Map<string, number>();
+  for (const file of uncovered) {
+    const parts = file.split('/');
+    const directory = parts.length > 2 ? parts.slice(0, 2).join('/') : parts.length === 2 ? parts[0]! : '.';
+    counts.set(directory, (counts.get(directory) ?? 0) + 1);
+  }
+
+  return {
+    totalFiles: files.length,
+    uncoveredCount: uncovered.length,
+    byDirectory: [...counts.entries()]
+      .map(([directory, count]) => ({ directory, count }))
+      .sort((a, b) => b.count - a.count || a.directory.localeCompare(b.directory)),
+  };
+}
