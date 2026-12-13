@@ -40,6 +40,7 @@ test('aliases are resolved before matching', () => {
   const resolver = {
     baseUrl: '',
     aliases: [],
+    warnings: [],
     resolve: (s: string) => (s.startsWith('@/') ? `src/${s.slice(2)}` : null),
   };
   const map = new Map([['src/entities/user/x.ts', at('@/widgets/header')]]);
