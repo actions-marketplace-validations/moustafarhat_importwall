@@ -1,6 +1,6 @@
 {
   "name": "importwall",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Import boundaries for JS/TS projects: presets for Feature-Sliced Design, Next.js and clean architecture, a baseline for existing code, a GitHub Action, and an MCP server that lets AI coding agents check an import before writing it.",
   "keywords": [
     "architecture",

@@ -73,3 +73,20 @@ test('reads <script> blocks in .svelte files and ignores markup', () => {
     { specifier: './Button.svelte', line: 5 },
   ]);
 });
+
+test('accepts whitespace and attributes in a closing </script > tag', () => {
+  const vue = [
+    '<script>',
+    "import a from './a';",
+    '</script >',
+    '<template><p>{{ x }}</p></template>',
+    '<script setup lang="ts">',
+    "import b from './b';",
+    '</script\n  data-x>',
+    '',
+  ].join('\n');
+  assert.deepEqual(importsOf(vue, 'C.vue'), [
+    { specifier: './a', line: 2 },
+    { specifier: './b', line: 6 },
+  ]);
+});
