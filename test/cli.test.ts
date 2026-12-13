@@ -168,3 +168,14 @@ test('MCP server reports the package version', () => {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
   assert.equal(JSON.parse(out.trim()).result.serverInfo.version, pkg.version);
 });
+
+test('warns on stderr when tsconfig cannot be read, keeping SARIF on stdout valid', () => {
+  const dir = makeProject({ ...FSD_PROJECT, 'tsconfig.json': '{ "extends": "./missing-base.json" }' });
+  const r = spawnSync(process.execPath, ['--import', 'tsx', ENTRY, dir, '--format', 'sarif'], {
+    cwd: ROOT,
+    encoding: 'utf-8',
+    env: { ...process.env, NO_COLOR: '1' },
+  });
+  assert.match(r.stderr, /tsconfig: Cannot find "\.\/missing-base\.json"/);
+  assert.equal(JSON.parse(r.stdout).version, '2.1.0');
+});

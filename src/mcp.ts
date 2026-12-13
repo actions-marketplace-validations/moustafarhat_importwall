@@ -142,7 +142,16 @@ export function startMcpServer(targetDir: string, configFile?: string) {
         content: [
           {
             type: 'text',
-            text: JSON.stringify({ totalFiles: files.length, baselineSuppressed: suppressedCount, violations }, null, 2),
+            text: JSON.stringify(
+              {
+                totalFiles: files.length,
+                baselineSuppressed: suppressedCount,
+                ...(tsResolver.warnings.length > 0 ? { tsconfigWarnings: tsResolver.warnings } : {}),
+                violations,
+              },
+              null,
+              2
+            ),
           },
         ],
       });

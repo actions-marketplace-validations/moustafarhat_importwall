@@ -96,6 +96,10 @@ async function run() {
 
   const { config, fromFile, activePreset, configPath } = loadConfig(targetDir, presetFlag, configFile);
   const tsResolver = loadTsConfigResolver(targetDir);
+  for (const warning of tsResolver.warnings) {
+    // stderr, so SARIF/Markdown written to stdout stays valid
+    console.error(pc.yellow(`⚠️  tsconfig: ${warning} (path aliases from it are not applied)`));
+  }
 
   const normalizedFiles = await listSourceFiles(targetDir);
   const fileImports = new Map<string, ExtractedImport[]>();
