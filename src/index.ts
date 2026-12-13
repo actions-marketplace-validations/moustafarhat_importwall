@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { existsSync, statSync, writeFileSync } from 'node:fs';
 import pc from 'picocolors';
 import { ConfigError, initConfig, loadConfig } from './config.js';
 import { listSourceFiles } from './files.js';
@@ -94,6 +94,10 @@ async function run() {
   const targetDir = targetArg ? path.resolve(process.cwd(), targetArg) : process.cwd();
   const start = performance.now();
 
+  if (!existsSync(targetDir) || !statSync(targetDir).isDirectory()) {
+    throw new ConfigError(`Directory not found: ${targetDir}`);
+  }
+
   const { config, fromFile, activePreset, configPath } = loadConfig(targetDir, presetFlag, configFile);
   const tsResolver = loadTsConfigResolver(targetDir);
   for (const warning of tsResolver.warnings) {
@@ -102,6 +106,10 @@ async function run() {
   }
 
   const normalizedFiles = await listSourceFiles(targetDir);
+  if (normalizedFiles.length === 0) {
+    // Passing on zero files would hide a wrong path or a wrong working directory in CI.
+    throw new ConfigError(`No source files found in ${targetDir}. Check the directory argument.`);
+  }
   const fileImports = new Map<string, ExtractedImport[]>();
 
   for (const file of normalizedFiles) {

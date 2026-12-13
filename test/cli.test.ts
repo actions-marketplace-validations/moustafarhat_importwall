@@ -169,6 +169,17 @@ test('MCP server reports the package version', () => {
   assert.equal(JSON.parse(out.trim()).result.serverInfo.version, pkg.version);
 });
 
+test('fails instead of passing when there is nothing to check', () => {
+  const empty = makeProject({ 'README.md': '# nothing here' });
+  const noFiles = cli([empty]);
+  assert.equal(noFiles.code, 2, noFiles.out);
+  assert.match(noFiles.out, /No source files found/);
+
+  const wrongDir = cli([path.join(empty, 'does-not-exist')]);
+  assert.equal(wrongDir.code, 2, wrongDir.out);
+  assert.match(wrongDir.out, /Directory not found/);
+});
+
 test('warns on stderr when tsconfig cannot be read, keeping SARIF on stdout valid', () => {
   const dir = makeProject({ ...FSD_PROJECT, 'tsconfig.json': '{ "extends": "./missing-base.json" }' });
   const r = spawnSync(process.execPath, ['--import', 'tsx', ENTRY, dir, '--format', 'sarif'], {
