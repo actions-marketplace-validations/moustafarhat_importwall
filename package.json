@@ -59,10 +59,10 @@
     "@oxc-parser/binding-wasm32-wasi": "0.162.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.8",
     "@types/picomatch": "^4.0.0",
-    "tsup": "^8.3.0",
+    "tsup": "^9.0.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^7.0.2"
   }
 }
