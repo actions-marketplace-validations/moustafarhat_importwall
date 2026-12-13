@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
+  actions: read # upload-sarif reads the workflow run on private repositories
   contents: read
   pull-requests: write
   security-events: write
