@@ -22,7 +22,7 @@ export interface FeatureIsolationConfig {
   crossImports?: CrossImportMode;
 }
 
-export interface ArchGuardConfig {
+export interface ImportwallConfig {
   preset?: PresetName;
   rules?: BoundaryRule[];
   isolateFeatures?: FeatureIsolationConfig | FeatureIsolationConfig[];

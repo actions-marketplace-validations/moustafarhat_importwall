@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkArchitecture, summarizeCoverage } from '../src/checker.js';
 import { PRESETS } from '../src/presets.js';
-import type { ArchGuardConfig, ExtractedImport } from '../src/types.js';
+import type { ImportwallConfig, ExtractedImport } from '../src/types.js';
 
 const at = (...specifiers: string[]): ExtractedImport[] => specifiers.map((specifier, i) => ({ specifier, line: i + 1 }));
 
@@ -18,7 +18,7 @@ test('FSD preset blocks upward layer imports and allows downward ones', () => {
   assert.equal(v[0]!.target, 'src/features/auth');
 });
 
-const publicApiConfig: ArchGuardConfig = {
+const publicApiConfig: ImportwallConfig = {
   isolateFeatures: { enabled: true, pattern: 'src/features/*', publicEntry: 'index' },
 };
 
@@ -63,7 +63,7 @@ test('a feature may import its own internals', () => {
 });
 
 test('package deny matches the package and its subpaths, not lookalikes', () => {
-  const config: ArchGuardConfig = { rules: [{ name: 'no moment', from: 'src/**', deny: ['moment'] }] };
+  const config: ImportwallConfig = { rules: [{ name: 'no moment', from: 'src/**', deny: ['moment'] }] };
   const map = new Map([['src/a.ts', at('moment', 'moment/locale/de', 'moment-timezone')]]);
   assert.deepEqual(checkArchitecture(map, config).map((x) => x.target), ['moment', 'moment/locale/de']);
 });
@@ -127,13 +127,13 @@ test('summarizeCoverage lists files no rule applies to, grouped by directory', (
 });
 
 test('summarizeCoverage reports nothing when every file is covered', () => {
-  const config: ArchGuardConfig = { rules: [{ name: 'all', from: '**', deny: ['src/x/**'] }] };
+  const config: ImportwallConfig = { rules: [{ name: 'all', from: '**', deny: ['src/x/**'] }] };
   assert.equal(summarizeCoverage(['a.ts', 'src/b.ts'], config).uncoveredCount, 0);
 });
 
 test('summarizeCoverage ignores rules that only ban packages', () => {
   // The zero-config default adds a src/** rule against moment/lodash; it must not make src/components look checked.
-  const config: ArchGuardConfig = {
+  const config: ImportwallConfig = {
     ...PRESETS.fsd,
     rules: [...(PRESETS.fsd.rules ?? []), { name: 'No legacy heavy libraries', from: 'src/**', deny: ['moment', 'lodash'] }],
   };
@@ -142,7 +142,7 @@ test('summarizeCoverage ignores rules that only ban packages', () => {
 });
 
 test('rules still apply to files marked unrestricted', () => {
-  const config: ArchGuardConfig = {
+  const config: ImportwallConfig = {
     ...PRESETS.fsd,
     rules: [...(PRESETS.fsd.rules ?? []), { name: 'thin routes', from: 'app/**', deny: ['src/features/**'] }],
   };

@@ -46,7 +46,7 @@ export function startMcpServer(targetDir: string, configFile?: string) {
       sendResponse(req.id, {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arch-guard', version: VERSION },
+        serverInfo: { name: 'importwall', version: VERSION },
       });
       return;
     }

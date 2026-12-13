@@ -4,7 +4,7 @@ import path from 'node:path';
 
 /** Creates a temp project from a { relativePath: contents } map and returns its root. */
 export function makeProject(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'arch-guard-test-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'importwall-test-'));
   for (const [rel, contents] of Object.entries(files)) {
     const full = path.join(root, rel);
     mkdirSync(path.dirname(full), { recursive: true });
@@ -27,7 +27,7 @@ export const FSD_PROJECT: Record<string, string> = {
     "paths": { "@/*": ["src/*"] }, /* trailing comma below */
   },
 }`,
-  'arch-guard.json': '{ "preset": "fsd" }',
+  'importwall.json': '{ "preset": "fsd" }',
   'src/shared/ui/button.ts': "import { login } from '../../features/auth';\nexport const Button = () => login;\n",
   'src/entities/user/index.ts': "import { Header } from '@/widgets/header';\nexport const User = Header;\n",
   'src/features/auth/index.ts':

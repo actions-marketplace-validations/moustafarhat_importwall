@@ -1,5 +1,5 @@
 name: Bug report
-description: An import is reported wrongly or missed, or arch-guard fails to run.
+description: An import is reported wrongly or missed, or importwall fails to run.
 labels: [bug]
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
     attributes:
       label: What happened, and what did you expect?
       placeholder: |
-        `src/features/cart/index.ts` imports `@/features/auth`, and arch-guard reports no violation.
+        `src/features/cart/index.ts` imports `@/features/auth`, and importwall reports no violation.
         I expected a cross-import violation with the fsd preset.
     validations:
       required: true
@@ -20,7 +20,7 @@ body:
       label: How to reproduce
       description: The command you ran, and the smallest files that show the problem (file path + the import line).
       placeholder: |
-        npx arch-guard --preset fsd
+        npx importwall --preset fsd
 
         src/features/cart/index.ts:
           import { login } from '@/features/auth';
@@ -30,14 +30,14 @@ body:
   - type: textarea
     id: config
     attributes:
-      label: arch-guard.json and tsconfig paths
-      description: Your `arch-guard.json`, and the `paths` / `baseUrl` / `extends` part of your tsconfig if aliases are involved.
+      label: importwall.json and tsconfig paths
+      description: Your `importwall.json`, and the `paths` / `baseUrl` / `extends` part of your tsconfig if aliases are involved.
       render: json
   - type: input
     id: version
     attributes:
-      label: arch-guard version
-      description: Output of `npx arch-guard --version`, or the Action tag (e.g. `@v1`).
+      label: importwall version
+      description: Output of `npx importwall --version`, or the Action tag (e.g. `@v1`).
       placeholder: 1.0.0
     validations:
       required: true

@@ -47,7 +47,7 @@ export function buildPrCommentMarkdown(
 ): string {
   if (violations.length === 0) {
     return [
-      '## 🛡️ arch-guard — Architecture Check Passed',
+      '## 🛡️ importwall — Architecture Check Passed',
       '',
       `✅ **0 new violations** detected across **${totalFiles} files**` +
         (suppressedCount > 0 ? ` *(+ ${suppressedCount} baseline-suppressed)*` : '') +
@@ -64,7 +64,7 @@ export function buildPrCommentMarkdown(
     .join('\n');
 
   return [
-    '## 🛡️ arch-guard — Architecture Violations Detected',
+    '## 🛡️ importwall — Architecture Violations Detected',
     '',
     `❌ Found **${violations.length} violation(s)** across **${totalFiles} files**` +
       (suppressedCount > 0 ? ` *(+ ${suppressedCount} baseline-suppressed)*` : '') +

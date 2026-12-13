@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Violation } from './types.js';
 
-export const BASELINE_FILENAME = 'arch-baseline.json';
+export const BASELINE_FILENAME = 'importwall-baseline.json';
 
 export function violationKey(v: Violation): string {
   return `${v.sourceFile}::${v.target}::${v.ruleName}`;
