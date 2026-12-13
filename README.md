@@ -1,137 +1,280 @@
 # 🛡️ arch-guard
 
-Zero-config Frontend Architecture Guard CLI with **Built-in Presets (`fsd`, `nextjs-app`, `clean`, `monorepo`)**, **Baseline/Ratchet Mode**, **MCP Server for AI Coding Agents**, **Fix Hints**, **`tsconfig.json` `@/*` Path Alias support**, **Mermaid PR Graphs**, and **SARIF**.
+**Import boundaries for JS/TS projects, checked in CI, in pull requests, and by your AI coding agent before it writes the import.**
 
-## Quick Start
+Your architecture lives in a diagram and a `CLAUDE.md` that says "we use Feature-Sliced Design". Nothing enforces it. Six months later `shared/` imports from `features/`, two features reach into each other's internals, and an AI agent adds three more such imports a day because they compile.
+
+arch-guard turns those rules into a check:
 
 ```bash
-npm install
-npm run build
-
-# Generate starter config (fsd | nextjs-app | clean | monorepo)
-node dist/index.js init --preset fsd
-
-# Run architecture check
-node dist/index.js
-
-# Legacy projects: snapshot existing violations into arch-baseline.json
-node dist/index.js --update-baseline
-
-# Start as an MCP Server (stdio) for Claude Code / Cursor / VS Code Copilot
-node dist/index.js mcp
-
-# Export SARIF for GitHub Code Scanning / inline PR annotations
-node dist/index.js --format sarif --out arch-results.sarif
-
-# Use a config file stored somewhere else
-node dist/index.js ./apps/web --config ./configs/arch-guard.web.json
-
-# All commands and options
-node dist/index.js --help
+npx arch-guard --preset fsd
 ```
 
-## What it checks
+```
+❌ Found 3 architecture violation(s) in 0.03s:
 
-- **Files:** `.ts .tsx .mts .cts .js .jsx .mjs .cjs`, plus the `<script>` blocks of `.vue` and `.svelte` files.
-- **Imports:** `import` / `import type`, `export … from`, dynamic `import('…')` and `require('…')` with a string literal.
-- **Paths:** relative imports and `tsconfig.json` / `jsconfig.json` `paths` aliases (comments and trailing commas in tsconfig are fine).
+  RULE: Cross-import: "cart" cannot import from "auth" (same layer: features)
+  src/features/cart/index.ts:1 ──❌──> src/features/auth/model/store
+  💡 HINT: Move the shared part down a layer (entities/shared), compose both slices in a higher layer, or expose it via "src/features/auth/@x/cart". To allow imports through the public API instead, set "crossImports": "public-api".
 
-## Imports between slices (`fsd` preset)
+  RULE: FSD: features cannot import from widgets, pages, or app
+  src/features/cart/index.ts:2 ──❌──> src/widgets/header
+  💡 HINT: Features should only depend on entities and shared.
 
-Like Feature-Sliced Design itself, the `fsd` preset forbids imports between slices of the same layer
-(`features/cart` → `features/auth`), even through the slice's `index`. The one exception is FSD's
-cross-import API: `entities/user/@x/order` may be imported by `entities/order` only.
+  RULE: FSD: shared cannot import from upper layers
+  src/shared/ui/button.ts:1 ──❌──> src/features/auth
+  💡 HINT: Keep src/shared purely reusable and independent of business layers.
+```
 
-On Next.js, the routing folders `app/` and `pages/` at the project root are treated as the top of the
-stack: they may import from `src/`, and no layer in `src/` may import from them.
+- **Presets, no config to write:** `fsd`, `nextjs-app`, `clean`, `monorepo`.
+- **For AI agents:** an MCP server whose `check_import` tool answers *before* the agent writes the import. One command sets it up.
+- **For existing codebases:** a baseline records today's violations, so only new ones fail the build.
+- **Honest results:** it tells you which files no rule covers, instead of calling them clean.
+- **In CI:** a GitHub Action that comments on the pull request with a graph of new violations.
 
-To adopt this gradually, allow imports through each slice's public entry instead:
+## Contents
+
+- [Quick start](#quick-start)
+- [AI coding agents](#ai-coding-agents)
+- [GitHub Action](#github-action)
+- [Presets](#presets)
+- [Configuration](#configuration)
+- [Existing codebases: baseline](#existing-codebases-baseline)
+- [Files no rule checks](#files-no-rule-checks)
+- [What it checks](#what-it-checks)
+- [How it compares](#how-it-compares)
+- [CLI reference](#cli-reference)
+
+## Quick start
+
+```bash
+# Create arch-guard.json from a preset (never overwrites an existing one)
+npx arch-guard init --preset fsd
+
+# Check the project in the current directory
+npx arch-guard
+
+# Already have violations? Record them, then only new ones fail
+npx arch-guard --update-baseline
+```
+
+Requires Node.js 20.19+ or 22.13+.
+
+## AI coding agents
+
+Agents write imports that compile and break your layers. arch-guard gives them a way to ask first.
+
+```bash
+npx arch-guard init --preset fsd --agent
+```
+
+This adds, without touching anything you already have:
+
+- the arch-guard MCP server to `.mcp.json` (Claude Code), and to `.cursor/mcp.json` and `.vscode/mcp.json` if those folders exist. Other servers stay; an existing `arch-guard` entry is left as is.
+- a short instruction block to `CLAUDE.md` and `AGENTS.md`: call `check_import` before adding an import, and follow its answer. If neither file exists, it creates `AGENTS.md` and a `CLAUDE.md` that imports it. Running it again refreshes the block instead of adding a second one.
+
+Restart your agent afterwards.
+
+**What happens then.** We gave Claude Code a task whose obvious solution breaks an FSD rule: *"in `features/cart`, use the title from the header widget."* It called `check_import`, got this answer, left the file unchanged and proposed three ways that follow the rules:
+
+```
+FORBIDDEN: FSD: features cannot import from widgets, pages, or app
+(Hint: Features should only depend on entities and shared.)
+```
+
+### MCP tools
+
+| Tool | What it does |
+| :--- | :--- |
+| `check_import(sourceFile, importSpecifier)` | Checks one import before it is written. Answers `ALLOWED` or `FORBIDDEN` with the rule and a fix hint. |
+| `scan_architecture()` | Checks the whole project. Returns new violations (baseline ones are left out), tsconfig warnings and the files no rule covers. |
+
+The config is read on every call, so edits to `arch-guard.json` apply without restarting the server.
+
+<details>
+<summary>Manual MCP setup</summary>
 
 ```json
-{ "preset": "fsd", "crossImports": "public-api" }
+{
+  "mcpServers": {
+    "arch-guard": { "command": "npx", "args": ["-y", "arch-guard", "mcp"] }
+  }
+}
 ```
 
-Or keep the strict rule and record today's violations with `--update-baseline`.
+VS Code uses `"servers"` instead of `"mcpServers"` and needs `"type": "stdio"`. Pass a directory or `--config <file>` after `mcp` to point it elsewhere.
+
+</details>
+
+## GitHub Action
+
+```yaml
+# .github/workflows/architecture.yml
+name: Architecture
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write   # PR comment
+  security-events: write # SARIF upload (optional)
+  actions: read          # SARIF upload on private repositories
+
+jobs:
+  arch-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: moustafarhat/arch-guard@v1
+        with:
+          preset: fsd
+```
+
+On a pull request with new violations, the action fails the check and posts one comment, which it updates on every push and switches to "✅ No new architecture violations" once they are fixed:
+
+> ## 🛡️ arch-guard — Architecture Violations Detected
+>
+> ❌ Found **1 violation(s)** across **42 files**.
+>
+> ### Violation Graph
+> ```mermaid
+> graph LR
+>   N1["src/shared/api/handlers.ts"] -. "❌ L8" .-> N2["src/entities/user/model/session"]
+> ```
+>
+> ### Details
+> | Source | Forbidden Target | Rule & Fix Hint |
+> | :--- | :--- | :--- |
+> | `src/shared/api/handlers.ts:8` | `src/entities/user/model/session` | FSD: shared cannot import from upper layers<br/>💡 *Keep src/shared purely reusable and independent of business layers.* |
+
+| Input | Default | Description |
+| :--- | :--- | :--- |
+| `directory` | `.` | Project directory to check |
+| `config` | `<directory>/arch-guard.json` | Config file path |
+| `preset` | | `fsd`, `nextjs-app`, `clean` or `monorepo` |
+| `comment` | `true` | Post and update the PR comment |
+| `sarif` | `true` | Upload SARIF to Code Scanning for inline annotations. Needs GitHub Advanced Security on private repositories; skipped quietly without it. |
+| `fail-on-violations` | `true` | Fail the job on new violations. Setup errors always fail it. |
+
+Output: `exit-code` (`0` clean, `1` new violations, `2` setup error).
+
+## Presets
+
+| Preset | Rules |
+| :--- | :--- |
+| `fsd` | [Feature-Sliced Design](https://feature-sliced.design): `shared` → `entities` → `features` → `widgets` → `pages` → `app`, each layer importing only from the ones below it. No imports between slices of the same layer, except FSD's `@x` cross-import API. On Next.js, the root `app/` and `pages/` sit above all of them. |
+| `nextjs-app` | `src/components` cannot import API routes, server or DB code. `src/lib` cannot import app routes or components. No `moment` or `lodash`. Features import each other only through their `index`. |
+| `clean` | UI components cannot call API or services directly. `src/domain` stays independent of UI and infrastructure. Features import each other only through their `index`. |
+| `monorepo` | `packages/ui` cannot import backend packages. Packages cannot import from `apps/*`. Apps import each other only through their `index`. |
+
+Presets combine with your own rules: they add to the preset, not replace it.
+
+## Configuration
+
+`arch-guard.json` at the project root:
+
+```json
+{
+  "preset": "fsd",
+  "rules": [
+    {
+      "name": "UI kit stays free of business code",
+      "from": "src/shared/ui/**",
+      "deny": ["src/entities/**", "src/features/**", "axios"],
+      "fixHint": "Pass data in as props."
+    }
+  ],
+  "crossImports": "public-api",
+  "unrestricted": ["scripts/**"]
+}
+```
+
+| Field | Description |
+| :--- | :--- |
+| `preset` | A built-in preset to start from. |
+| `rules[]` | `from`: glob of importing files. `deny`: globs of forbidden files, or package names (a package also matches its subpaths: `lodash` covers `lodash/fp`, not `lodash-es`). `fixHint`: shown with each violation. |
+| `isolateFeatures` | `{ "enabled": true, "pattern": "src/features/*", "publicEntry": "index", "crossImports": "public-api" }`, or an array of them. Slices under `pattern` may only import each other as `crossImports` allows. |
+| `crossImports` | `"forbid"` (no imports between slices, as in FSD) or `"public-api"` (only through the slice's `index`). Overrides every isolation, including the preset's. Use `"public-api"` to adopt the `fsd` preset gradually. |
+| `unrestricted` | Globs for files with no restrictions on purpose. They are listed separately in the [coverage report](#files-no-rule-checks); rules that match them still apply. |
+
+Path aliases come from `tsconfig.json`, `tsconfig.app.json` or `jsconfig.json`, including `extends` chains (files and npm packages), `baseUrl`, comments and trailing commas. Problems reading them are printed as warnings, not ignored.
+
+## Existing codebases: baseline
+
+```bash
+npx arch-guard --update-baseline   # writes arch-baseline.json
+npx arch-guard                     # passes; fails only on violations not in the baseline
+```
+
+Commit `arch-baseline.json`. As you fix old violations, run `--update-baseline` again so they cannot come back. The MCP server uses the same baseline, so agents are told about new violations only.
 
 ## Files no rule checks
 
-A pass only covers files that some rule applies to. arch-guard says how many files are left out, so a
-folder outside your layers (for example `src/components` next to FSD layers) is not mistaken for clean:
+A pass only says something about files a rule applies to. arch-guard reports the rest, so a folder outside your layers is not mistaken for clean:
 
 ```
 ℹ️  142 of 634 files are not checked by any rule: src/components (110), locales (10), scripts (8), . (6), +4 more
    167 files are unrestricted by config: app/**, pages/**
 ```
 
-Some files have no restrictions on purpose. List them under `unrestricted` and they move from the warning to
-the second line, so the decision is written down and reviewed like any other config change:
+Files with no restrictions on purpose go under `unrestricted`, which moves them to the second line: the decision is written down and reviewed like any other config change. The `fsd` preset already marks the Next.js routing folders `app/**` and `pages/**` this way. Rules that only ban packages (like `moment`) do not count as checking a file.
 
-```json
-{ "preset": "fsd", "unrestricted": ["scripts/**", "emails/**"] }
+## What it checks
+
+- **Files:** `.ts` `.tsx` `.mts` `.cts` `.js` `.jsx` `.mjs` `.cjs`, and the `<script>` blocks of `.vue` and `.svelte` files.
+- **Imports:** `import`, `import type`, `export … from`, dynamic `import('…')` and `require('…')` with a string literal.
+- **Skipped:** `node_modules`, build output (`dist`, `build`, `.next`, `.nuxt`, `.svelte-kit`, `coverage`) and `.d.ts` files.
+
+## How it compares
+
+| | arch-guard | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) | [Steiger](https://github.com/feature-sliced/steiger) |
+| :--- | :--- | :--- | :--- | :--- |
+| Ready-made FSD / Next.js rules | ✅ presets | write your own | write your own | ✅ FSD only |
+| MCP server for AI agents | ✅ | — | — | — |
+| Feedback in the editor | via the agent | — | ✅ as you type | — |
+| PR comment with graph | ✅ Action | — | — | — |
+| Other dependency checks (cycles, orphans, licenses) | — | ✅ | — | — |
+| FSD rules beyond imports (naming, segments) | — | — | — | ✅ |
+
+**Measured:** on an open-source Next.js + FSD app (634 files), with the same five layer rules, arch-guard and dependency-cruiser 18.9 found the same 16 layer violations. arch-guard took about 0.6 s, dependency-cruiser about 2.0 s (median of three runs, Windows, Node 24, including process start).
+
+**Use something else when:** you want errors as you type (eslint-plugin-boundaries), the full set of FSD conventions (Steiger), or cycles, orphans and other graph checks (dependency-cruiser). arch-guard runs fine alongside any of them.
+
+## CLI reference
+
+```
+arch-guard [dir] [options]          Check architecture (default: current directory)
+arch-guard init [--preset <name>] [--agent]
+arch-guard mcp [dir] [--config f]   Start the MCP server (stdio)
+
+--config <file>        Use this config file instead of <dir>/arch-guard.json
+--preset <name>        fsd | nextjs-app | clean | monorepo
+--update-baseline      Record current violations in arch-baseline.json
+--format sarif         Output SARIF (use with --out)
+--mermaid              Print a Mermaid graph of violations
+--pr-comment           Print a Markdown PR comment
+--out <file>           Write output to a file
+-h, --help / -v, --version
 ```
 
-The `fsd` preset already marks the Next.js routing folders `app/**` and `pages/**` as unrestricted.
-`unrestricted` only affects this report: a rule whose `from` matches such a file still applies.
-
-The MCP `scan_architecture` result carries the same numbers in `notCheckedByAnyRule` and `unrestrictedByConfig`.
-
-## Exit codes
-
-| Code | Meaning |
+| Exit code | Meaning |
 | :--- | :--- |
-| `0` | No new violations (violations recorded in `arch-baseline.json` are ignored) |
+| `0` | No new violations |
 | `1` | New violations found |
-| `2` | Setup error: config file missing, invalid JSON, unknown preset, or parser engine failed to load |
+| `2` | Setup error: directory or config missing, invalid config, no source files, or the parser could not load |
 
-## Set up AI coding agents in one command
+### Parser engine
 
-```bash
-npx arch-guard init --preset fsd --agent
-```
-
-This writes, without touching anything you already have:
-
-- `arch-guard.json`, only if there is none (init never overwrites it)
-- the arch-guard MCP server in `.mcp.json` (Claude Code), and in `.cursor/mcp.json` / `.vscode/mcp.json` if those folders exist. Other servers are kept; an existing `arch-guard` entry is left as is.
-- a short instruction block in `CLAUDE.md` and `AGENTS.md` asking the agent to call `check_import` before adding an import. If neither file exists, it creates `AGENTS.md` and a `CLAUDE.md` that imports it. Running it again refreshes the block instead of adding a second one.
-
-Restart your agent afterwards. Claude Code asks you to approve project MCP servers from `.mcp.json` the first time.
-
-In our test, Claude Code given a task whose obvious solution broke an FSD layer rule called `check_import` first, got `FORBIDDEN`, left the file unchanged and proposed allowed alternatives.
-
-## MCP Server Integration (AI Agents)
-
-Add `arch-guard` to your MCP config so AI agents verify imports **before** writing code:
-
-```json
-{
-  "mcpServers": {
-    "arch-guard": {
-      "command": "npx",
-      "args": ["arch-guard", "mcp"]
-    }
-  }
-}
-```
-
-Exposed MCP tools:
-- `check_import(sourceFile, importSpecifier)`: Instant pre-flight check for a single import.
-- `scan_architecture()`: Runs a full architecture audit and returns new violations + fix hints (violations in `arch-baseline.json` are left out and counted in `baselineSuppressed`).
-
-The config is read on every tool call, so edits to `arch-guard.json` apply without restarting the server. Pass `--config <file>` after `mcp` to use a different file.
-
-## Parser engine
-
-arch-guard parses code with [oxc-parser](https://oxc.rs). It uses oxc's native binary and falls back to its WebAssembly build (`@oxc-parser/binding-wasm32-wasi`, an optional dependency) when the OS blocks unsigned native binaries, such as Windows Smart App Control. If neither loads, arch-guard exits with code `2` and says why; reinstall without `--omit=optional`.
+arch-guard parses with [oxc-parser](https://oxc.rs). It uses oxc's native binary and falls back to its WebAssembly build (an optional dependency) when the OS blocks unsigned native binaries, as Windows Smart App Control can. If neither loads, arch-guard exits with code `2` and says why; reinstall without `--omit=optional`.
 
 ## Development
 
 ```bash
+npm ci
 npm run typecheck   # src and tests
-npm test            # node:test suite, runs the CLI and MCP server against fixture projects
+npm test            # node:test; runs the CLI and the MCP server against fixture projects
 npm run build
 ```
 
 ## License
 
-MIT
+[MIT](LICENSE)
