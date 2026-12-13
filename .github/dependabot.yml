@@ -10,6 +10,10 @@ updates:
         patterns: ["oxc-parser", "@oxc-parser/*"]
       dev-tools:
         dependency-type: development
+    ignore:
+      # Types must match the oldest supported Node (engines: >=22.13), not the newest.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
