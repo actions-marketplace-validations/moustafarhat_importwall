@@ -1,35 +1,47 @@
 import type { ArchGuardConfig, PresetName } from './types.js';
 
+/**
+ * Next.js routing folders at the project root. With FSD on Next.js they sit above every layer in src/:
+ * they import from src/, and nothing in src/ imports from them.
+ */
+const NEXT_ROUTING = ['app/**', 'pages/**'];
+
 export const PRESETS: Record<PresetName, ArchGuardConfig> = {
   fsd: {
     rules: [
       {
         name: 'FSD: shared cannot import from upper layers',
         from: 'src/shared/**',
-        deny: ['src/entities/**', 'src/features/**', 'src/widgets/**', 'src/pages/**', 'src/app/**'],
+        deny: ['src/entities/**', 'src/features/**', 'src/widgets/**', 'src/pages/**', 'src/app/**', ...NEXT_ROUTING],
         fixHint: 'Keep src/shared purely reusable and independent of business layers.',
       },
       {
         name: 'FSD: entities cannot import from features, widgets, pages, or app',
         from: 'src/entities/**',
-        deny: ['src/features/**', 'src/widgets/**', 'src/pages/**', 'src/app/**'],
+        deny: ['src/features/**', 'src/widgets/**', 'src/pages/**', 'src/app/**', ...NEXT_ROUTING],
         fixHint: 'Move shared domain logic down to entities or compose them in widgets/pages.',
       },
       {
         name: 'FSD: features cannot import from widgets, pages, or app',
         from: 'src/features/**',
-        deny: ['src/widgets/**', 'src/pages/**', 'src/app/**'],
+        deny: ['src/widgets/**', 'src/pages/**', 'src/app/**', ...NEXT_ROUTING],
         fixHint: 'Features should only depend on entities and shared.',
       },
       {
         name: 'FSD: widgets cannot import from pages or app',
         from: 'src/widgets/**',
-        deny: ['src/pages/**', 'src/app/**'],
+        deny: ['src/pages/**', 'src/app/**', ...NEXT_ROUTING],
+      },
+      {
+        name: 'FSD: app layer cannot import Next.js routing folders',
+        from: 'src/app/**',
+        deny: NEXT_ROUTING,
+        fixHint: 'Next.js app/ and pages/ at the project root should only re-export from src/, never the reverse.',
       },
       {
         name: 'FSD: pages cannot import from app',
         from: 'src/pages/**',
-        deny: ['src/app/**'],
+        deny: ['src/app/**', ...NEXT_ROUTING],
       },
     ],
     // FSD forbids imports between slices of the same layer (use @x for entities).

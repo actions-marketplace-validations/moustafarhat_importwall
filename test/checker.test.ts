@@ -80,3 +80,25 @@ test('aliases are resolved before matching', () => {
   assert.equal(v.length, 1);
   assert.equal(v[0]!.target, 'src/widgets/header');
 });
+
+test('fsd preset: Next.js app/ and pages/ at the root sit above every src layer', () => {
+  const map = new Map([
+    ['src/shared/x.ts', at('../../app/layout')],
+    ['src/features/cart/x.ts', at('../../../pages/_app')],
+    ['src/app/providers.ts', at('../../app/layout')],
+    // The routing folders may import anything from src/
+    ['app/page.tsx', at('../src/pages/home', '../src/shared/ui/button')],
+    ['pages/_app.tsx', at('../src/app/providers')],
+  ]);
+  const v = checkArchitecture(map, PRESETS.fsd);
+  assert.deepEqual(
+    v.map((x) => `${x.sourceFile} -> ${x.target}`),
+    ['src/shared/x.ts -> app/layout', 'src/features/cart/x.ts -> pages/_app', 'src/app/providers.ts -> app/layout']
+  );
+});
+
+test('fsd preset: src/app and src/pages are layers, not the Next.js routing folders', () => {
+  // A src/pages slice importing src/widgets is a normal downward import.
+  const map = new Map([['src/pages/home/x.ts', at('../../widgets/header')]]);
+  assert.deepEqual(checkArchitecture(map, PRESETS.fsd), []);
+});

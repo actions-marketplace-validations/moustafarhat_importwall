@@ -42,6 +42,9 @@ Like Feature-Sliced Design itself, the `fsd` preset forbids imports between slic
 (`features/cart` → `features/auth`), even through the slice's `index`. The one exception is FSD's
 cross-import API: `entities/user/@x/order` may be imported by `entities/order` only.
 
+On Next.js, the routing folders `app/` and `pages/` at the project root are treated as the top of the
+stack: they may import from `src/`, and no layer in `src/` may import from them.
+
 To adopt this gradually, allow imports through each slice's public entry instead:
 
 ```json
