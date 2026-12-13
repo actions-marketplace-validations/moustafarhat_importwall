@@ -1,0 +1,59 @@
+name: Preset request
+description: Propose a built-in preset for an architecture (Angular, Remix, NestJS, hexagonal, …).
+labels: [preset]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A preset is a set of rules people can turn on with `--preset <name>`. Concrete folders and examples make it easy to build.
+        Want to write it yourself? [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md#adding-a-preset) shows how; it's one object in `src/presets.ts`.
+  - type: input
+    id: name
+    attributes:
+      label: Preset name
+      placeholder: angular
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where is this architecture described?
+      description: A link to the official docs or a widely used guide, so the rules follow it rather than one team's habits.
+      placeholder: https://angular.dev/style-guide
+  - type: textarea
+    id: layout
+    attributes:
+      label: Folder layout
+      description: The folders a project using it has.
+      render: text
+      placeholder: |
+        src/app/core/
+        src/app/shared/
+        src/app/features/<feature>/
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules
+      description: Which folder may not import which, and why. One line each.
+      placeholder: |
+        shared/** must not import features/** (shared is reused by every feature)
+        features/a/** must not import features/b/** (features talk through core services)
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: An import that should be forbidden, and one that should be allowed
+      placeholder: |
+        forbidden: src/app/shared/button.ts imports src/app/features/cart/cart.service
+        allowed:   src/app/features/cart/cart.component.ts imports src/app/shared/button
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to open the pull request for this preset myself.
