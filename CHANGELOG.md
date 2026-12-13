@@ -4,6 +4,10 @@ All notable changes to importwall are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP `check_import` called without `sourceFile` or `importSpecifier` (or with empty or non-string values) answered ALLOWED for an empty import. It now returns a tool error that names the expected arguments.
+
 ## [1.0.1] - 2026-12-13
 
 First release on npm: `npx importwall` now works.

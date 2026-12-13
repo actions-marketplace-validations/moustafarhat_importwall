@@ -113,8 +113,14 @@ export function startMcpServer(targetDir: string, configFile?: string) {
     const tsResolver = loadTsConfigResolver(targetDir);
 
     if (toolName === 'check_import') {
-      const sourceFile = String(toolArgs.sourceFile ?? '').replace(/\\/g, '/');
-      const importSpecifier = String(toolArgs.importSpecifier ?? '');
+      const { sourceFile: rawFile, importSpecifier } = toolArgs;
+      if (typeof rawFile !== 'string' || !rawFile || typeof importSpecifier !== 'string' || !importSpecifier) {
+        throw new Error(
+          'check_import needs "sourceFile" and "importSpecifier" as non-empty strings, ' +
+            'e.g. { "sourceFile": "src/features/cart/ui/Cart.tsx", "importSpecifier": "@/entities/user" }.'
+        );
+      }
+      const sourceFile = rawFile.replace(/\\/g, '/');
       const map = new Map<string, ExtractedImport[]>([
         [sourceFile, [{ specifier: importSpecifier, line: 1 }]],
       ]);
