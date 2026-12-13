@@ -4,6 +4,10 @@ All notable changes to importwall are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-13
+
+First release on npm: `npx importwall` now works. No code changes since 1.0.0.
+
 ## [1.0.0] - 2026-12-13
 
 First public release.
@@ -26,5 +30,6 @@ First public release.
 
 Internal prototype under the name arch-guard, not published.
 
-[Unreleased]: https://github.com/moustafarhat/importwall/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/moustafarhat/importwall/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/moustafarhat/importwall/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/moustafarhat/importwall/releases/tag/v1.0.0
