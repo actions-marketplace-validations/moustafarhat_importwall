@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🛡️ arch-guard
+# 🛡️ importwall
 
 **Import boundaries for JS/TS projects, checked in CI, in pull requests, and by your AI coding agent before it writes the import.**
 
-[![CI](https://github.com/moustafarhat/arch-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/moustafarhat/arch-guard/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/moustafarhat/arch-guard?sort=semver)](https://github.com/moustafarhat/arch-guard/releases/latest)
+[![CI](https://github.com/moustafarhat/importwall/actions/workflows/ci.yml/badge.svg)](https://github.com/moustafarhat/importwall/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/moustafarhat/importwall?sort=semver)](https://github.com/moustafarhat/importwall/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 22.13+](https://img.shields.io/badge/node-%E2%89%A522.13-339933)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)](https://www.typescriptlang.org/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-`npx arch-guard --preset fsd`
+`npx importwall --preset fsd`
 
 Free · Open source · Runs locally, no network requests
 
@@ -19,10 +19,10 @@ Free · Open source · Runs locally, no network requests
 
 Your architecture lives in a diagram and a `CLAUDE.md` that says "we use Feature-Sliced Design". Nothing enforces it. Six months later `shared/` imports from `features/`, two features reach into each other's internals, and AI agents keep adding more, because those imports compile.
 
-arch-guard turns those rules into a check:
+importwall turns those rules into a check:
 
 ```bash
-npx arch-guard --preset fsd
+npx importwall --preset fsd
 ```
 
 ```
@@ -65,29 +65,29 @@ npx arch-guard --preset fsd
 ## Quick start
 
 ```bash
-# Create arch-guard.json from a preset (never overwrites an existing one)
-npx arch-guard init --preset fsd
+# Create importwall.json from a preset (never overwrites an existing one)
+npx importwall init --preset fsd
 
 # Check the project in the current directory
-npx arch-guard
+npx importwall
 
 # Already have violations? Record them, then only new ones fail
-npx arch-guard --update-baseline
+npx importwall --update-baseline
 ```
 
 Requires Node.js 22.13 or newer.
 
 ## AI coding agents
 
-Agents write imports that compile and break your layers. arch-guard gives them a way to ask first.
+Agents write imports that compile and break your layers. importwall gives them a way to ask first.
 
 ```bash
-npx arch-guard init --preset fsd --agent
+npx importwall init --preset fsd --agent
 ```
 
 This adds, without touching anything you already have:
 
-- the arch-guard MCP server to `.mcp.json` (Claude Code), and to `.cursor/mcp.json` and `.vscode/mcp.json` if those folders exist. Other servers stay; an existing `arch-guard` entry is left as is.
+- the importwall MCP server to `.mcp.json` (Claude Code), and to `.cursor/mcp.json` and `.vscode/mcp.json` if those folders exist. Other servers stay; an existing `importwall` entry is left as is.
 - a short instruction block to `CLAUDE.md` and `AGENTS.md`: call `check_import` before adding an import, and follow its answer. If neither file exists, it creates `AGENTS.md` and a `CLAUDE.md` that imports it. Running it again refreshes the block instead of adding a second one.
 
 Restart your agent afterwards.
@@ -106,7 +106,7 @@ FORBIDDEN: FSD: features cannot import from widgets, pages, or app
 | `check_import(sourceFile, importSpecifier)` | Checks one import before it is written. Answers `ALLOWED` or `FORBIDDEN` with the rule and a fix hint. |
 | `scan_architecture()` | Checks the whole project. Returns new violations (baseline ones are left out), tsconfig warnings and the files no rule covers. |
 
-The config is read on every call, so edits to `arch-guard.json` apply without restarting the server.
+The config is read on every call, so edits to `importwall.json` apply without restarting the server.
 
 <details>
 <summary>Manual MCP setup</summary>
@@ -114,7 +114,7 @@ The config is read on every call, so edits to `arch-guard.json` apply without re
 ```json
 {
   "mcpServers": {
-    "arch-guard": { "command": "npx", "args": ["-y", "arch-guard", "mcp"] }
+    "importwall": { "command": "npx", "args": ["-y", "importwall", "mcp"] }
   }
 }
 ```
@@ -137,18 +137,18 @@ permissions:
   actions: read          # SARIF upload on private repositories
 
 jobs:
-  arch-guard:
+  importwall:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: moustafarhat/arch-guard@v1
+      - uses: moustafarhat/importwall@v1
         with:
           preset: fsd
 ```
 
 On a pull request with new violations, the action fails the check and posts one comment, which it updates on every push and switches to "✅ No new architecture violations" once they are fixed:
 
-> ## 🛡️ arch-guard — Architecture Violations Detected
+> ## 🛡️ importwall — Architecture Violations Detected
 >
 > ❌ Found **1 violation(s)** across **42 files**.
 >
@@ -166,7 +166,7 @@ On a pull request with new violations, the action fails the check and posts one 
 | Input | Default | Description |
 | :--- | :--- | :--- |
 | `directory` | `.` | Project directory to check |
-| `config` | `<directory>/arch-guard.json` | Config file path |
+| `config` | `<directory>/importwall.json` | Config file path |
 | `preset` | | `fsd`, `nextjs-app`, `clean` or `monorepo` |
 | `comment` | `true` | Post and update the PR comment |
 | `sarif` | `true` | Upload SARIF to Code Scanning for inline annotations. Needs GitHub Advanced Security on private repositories; skipped quietly without it. |
@@ -187,7 +187,7 @@ Presets combine with your own rules: they add to the preset, not replace it.
 
 ## Configuration
 
-`arch-guard.json` at the project root:
+`importwall.json` at the project root:
 
 ```json
 {
@@ -218,15 +218,15 @@ Path aliases come from `tsconfig.json`, `tsconfig.app.json` or `jsconfig.json`, 
 ## Existing codebases: baseline
 
 ```bash
-npx arch-guard --update-baseline   # writes arch-baseline.json
-npx arch-guard                     # passes; fails only on violations not in the baseline
+npx importwall --update-baseline   # writes importwall-baseline.json
+npx importwall                     # passes; fails only on violations not in the baseline
 ```
 
-Commit `arch-baseline.json`. As you fix old violations, run `--update-baseline` again so they cannot come back. The MCP server uses the same baseline, so agents are told about new violations only.
+Commit `importwall-baseline.json`. As you fix old violations, run `--update-baseline` again so they cannot come back. The MCP server uses the same baseline, so agents are told about new violations only.
 
 ## Files no rule checks
 
-A pass only says something about files a rule applies to. arch-guard reports the rest, so a folder outside your layers is not mistaken for clean:
+A pass only says something about files a rule applies to. importwall reports the rest, so a folder outside your layers is not mistaken for clean:
 
 ```
 ℹ️  142 of 634 files are not checked by any rule: src/components (110), locales (10), scripts (8), . (6), +4 more
@@ -243,7 +243,7 @@ Files with no restrictions on purpose go under `unrestricted`, which moves them 
 
 ## How it compares
 
-| | arch-guard | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) | [Steiger](https://github.com/feature-sliced/steiger) |
+| | importwall | [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) | [Steiger](https://github.com/feature-sliced/steiger) |
 | :--- | :--- | :--- | :--- | :--- |
 | Ready-made FSD / Next.js rules | ✅ presets | write your own | write your own | ✅ FSD only |
 | MCP server for AI agents | ✅ | — | — | — |
@@ -252,20 +252,20 @@ Files with no restrictions on purpose go under `unrestricted`, which moves them 
 | Other dependency checks (cycles, orphans, licenses) | — | ✅ | — | — |
 | FSD rules beyond imports (naming, segments) | — | — | — | ✅ |
 
-**Measured:** on an open-source Next.js + FSD app (634 files), with the same five layer rules, arch-guard and dependency-cruiser 18.9 found the same 16 layer violations. arch-guard took about 0.6 s, dependency-cruiser about 2.0 s (median of three runs, Windows, Node 24, including process start).
+**Measured:** on an open-source Next.js + FSD app (634 files), with the same five layer rules, importwall and dependency-cruiser 18.9 found the same 16 layer violations. importwall took about 0.6 s, dependency-cruiser about 2.0 s (median of three runs, Windows, Node 24, including process start).
 
-**Use something else when:** you want errors as you type (eslint-plugin-boundaries), the full set of FSD conventions (Steiger), or cycles, orphans and other graph checks (dependency-cruiser). arch-guard runs fine alongside any of them.
+**Use something else when:** you want errors as you type (eslint-plugin-boundaries), the full set of FSD conventions (Steiger), or cycles, orphans and other graph checks (dependency-cruiser). importwall runs fine alongside any of them.
 
 ## CLI reference
 
 ```
-arch-guard [dir] [options]          Check architecture (default: current directory)
-arch-guard init [--preset <name>] [--agent]
-arch-guard mcp [dir] [--config f]   Start the MCP server (stdio)
+importwall [dir] [options]          Check architecture (default: current directory)
+importwall init [--preset <name>] [--agent]
+importwall mcp [dir] [--config f]   Start the MCP server (stdio)
 
---config <file>        Use this config file instead of <dir>/arch-guard.json
+--config <file>        Use this config file instead of <dir>/importwall.json
 --preset <name>        fsd | nextjs-app | clean | monorepo
---update-baseline      Record current violations in arch-baseline.json
+--update-baseline      Record current violations in importwall-baseline.json
 --format sarif         Output SARIF (use with --out)
 --mermaid              Print a Mermaid graph of violations
 --pr-comment           Print a Markdown PR comment
@@ -281,7 +281,7 @@ arch-guard mcp [dir] [--config f]   Start the MCP server (stdio)
 
 ### Parser engine
 
-arch-guard parses with [oxc-parser](https://oxc.rs). It uses oxc's native binary and falls back to its WebAssembly build (an optional dependency) when the OS blocks unsigned native binaries, as Windows Smart App Control can. If neither loads, arch-guard exits with code `2` and says why; reinstall without `--omit=optional`.
+importwall parses with [oxc-parser](https://oxc.rs). It uses oxc's native binary and falls back to its WebAssembly build (an optional dependency) when the OS blocks unsigned native binaries, as Windows Smart App Control can. If neither loads, importwall exits with code `2` and says why; reinstall without `--omit=optional`.
 
 ## Development
 
@@ -308,7 +308,7 @@ Bump `version` in `package.json`, add the entry to `CHANGELOG.md`, and merge to 
 - [x] Vue and Svelte `<script>` blocks, tsconfig `extends`
 - [ ] Monorepo workspace imports by package name (`@acme/ui` → `packages/ui`)
 - [ ] Group repeated violations in the PR comment
-- [ ] More presets: Angular, Remix, NestJS, hexagonal ([request one](https://github.com/moustafarhat/arch-guard/issues/new?template=preset_request.yml))
+- [ ] More presets: Angular, Remix, NestJS, hexagonal ([request one](https://github.com/moustafarhat/importwall/issues/new?template=preset_request.yml))
 - [ ] Parse files in parallel for very large repositories
 - [ ] As-you-type feedback in the editor through an ESLint rule
 
@@ -316,14 +316,14 @@ Bump `version` in `package.json`, add the entry to `CHANGELOG.md`, and merge to 
 
 Bug reports, preset ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md): adding a preset is one object in one file, and the tests check it for you. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues [privately](SECURITY.md).
 
-If arch-guard is useful to you, a ⭐ helps others find it.
+If importwall is useful to you, a ⭐ helps others find it.
 
 ## Contributors
 
-Thanks to everyone who has helped build arch-guard! ([How to contribute](CONTRIBUTING.md))
+Thanks to everyone who has helped build importwall! ([How to contribute](CONTRIBUTING.md))
 
-<a href="https://github.com/moustafarhat/arch-guard/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=moustafarhat/arch-guard" alt="Contributors">
+<a href="https://github.com/moustafarhat/importwall/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=moustafarhat/importwall" alt="Contributors">
 </a>
 
 ## License

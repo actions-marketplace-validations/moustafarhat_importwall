@@ -1,7 +1,7 @@
 import path from 'node:path';
 import picomatch from 'picomatch';
 import type { TsConfigResolver } from './tsconfig.js';
-import type { ArchGuardConfig, ExtractedImport, FeatureIsolationConfig, Violation } from './types.js';
+import type { ImportwallConfig, ExtractedImport, FeatureIsolationConfig, Violation } from './types.js';
 
 function resolveTarget(
   sourceFile: string,
@@ -46,7 +46,7 @@ function getTargetFeatureName(target: string, featuresRoot: string): string | nu
 
 export function checkArchitecture(
   fileImports: Map<string, ExtractedImport[]>,
-  config: ArchGuardConfig,
+  config: ImportwallConfig,
   tsResolver?: TsConfigResolver
 ): Violation[] {
   const violations: Violation[] = [];
@@ -173,7 +173,7 @@ function isPathPattern(pattern: string): boolean {
  * Finds files that no boundary rule applies to: not matched by any rule's `from`, and not inside an isolated slice.
  * A pass says nothing about them, so the report should say how many there are.
  */
-export function summarizeCoverage(files: string[], config: ArchGuardConfig): CoverageSummary {
+export function summarizeCoverage(files: string[], config: ImportwallConfig): CoverageSummary {
   // Only boundary rules count: a rule that just bans packages (moment, lodash) says nothing about architecture.
   const fromMatchers = (config.rules ?? [])
     .filter((rule) => rule.deny.some(isPathPattern))

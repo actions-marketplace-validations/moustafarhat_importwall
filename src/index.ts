@@ -24,19 +24,19 @@ function getFlagValue(args: string[], flag: string): string | undefined {
 }
 
 const HELP = `
-arch-guard — architecture boundaries for JS/TS projects
+importwall — architecture boundaries for JS/TS projects
 
 Usage:
-  arch-guard [dir] [options]          Check architecture (default: current directory)
-  arch-guard init [--preset <name>] [--agent]
-                                      Create arch-guard.json (never overwrites); --agent also adds the
+  importwall [dir] [options]          Check architecture (default: current directory)
+  importwall init [--preset <name>] [--agent]
+                                      Create importwall.json (never overwrites); --agent also adds the
                                       MCP server and agent instructions (CLAUDE.md / AGENTS.md)
-  arch-guard mcp [dir] [--config f]   Start the MCP server (stdio) for AI coding agents
+  importwall mcp [dir] [--config f]   Start the MCP server (stdio) for AI coding agents
 
 Options:
-  --config <file>        Use this config file instead of <dir>/arch-guard.json
+  --config <file>        Use this config file instead of <dir>/importwall.json
   --preset <name>        Use a built-in preset: ${PRESET_NAMES.join(' | ')}
-  --update-baseline      Record current violations in arch-baseline.json and exit
+  --update-baseline      Record current violations in importwall-baseline.json and exit
   --format sarif         Output SARIF (use with --out)
   --mermaid              Print a Mermaid graph of violations
   --pr-comment           Print a Markdown PR comment (with Mermaid graph)
@@ -54,7 +54,7 @@ function printAgentSetup(results: SetupResult[]) {
     const line = `   ${icon[r.action]} ${r.file} ${pc.dim(r.action + (r.note ? ` (${r.note})` : ''))}`;
     console.log(r.action === 'skipped' ? pc.yellow(line) : line);
   }
-  console.log(pc.dim('   Restart your agent (or reload MCP servers) so it picks up arch-guard.'));
+  console.log(pc.dim('   Restart your agent (or reload MCP servers) so it picks up importwall.'));
 }
 
 const COVERAGE_GROUPS_SHOWN = 4;
@@ -209,7 +209,7 @@ async function run() {
     process.exit(violations.length > 0 ? 1 : 0);
   }
 
-  console.log(pc.cyan(`\n🛡️  arch-guard — Checking architecture in ${targetDir}`));
+  console.log(pc.cyan(`\n🛡️  importwall — Checking architecture in ${targetDir}`));
   const infoParts = [
     fromFile && configPath ? path.relative(targetDir, configPath) || configPath : 'zero-config defaults',
     activePreset ? `preset: ${activePreset}` : null,
@@ -242,9 +242,9 @@ async function run() {
 
 run().catch((err) => {
   if (err instanceof ConfigError) {
-    console.error(pc.red(`arch-guard: ${err.message}`));
+    console.error(pc.red(`importwall: ${err.message}`));
   } else {
-    console.error(pc.red('Fatal error in arch-guard:'), err);
+    console.error(pc.red('Fatal error in importwall:'), err);
   }
   process.exit(2);
 });

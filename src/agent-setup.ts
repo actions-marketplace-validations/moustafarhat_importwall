@@ -10,26 +10,26 @@ export interface SetupResult {
   note?: string;
 }
 
-const SERVER_NAME = 'arch-guard';
-const SERVER = { command: 'npx', args: ['-y', 'arch-guard', 'mcp'] };
+const SERVER_NAME = 'importwall';
+const SERVER = { command: 'npx', args: ['-y', 'importwall', 'mcp'] };
 
-const START = '<!-- arch-guard:start -->';
-const END = '<!-- arch-guard:end -->';
+const START = '<!-- importwall:start -->';
+const END = '<!-- importwall:end -->';
 
 /** Tested with Claude Code: with this in CLAUDE.md the agent calls check_import before writing an import. */
 export const AGENT_INSTRUCTIONS = `${START}
-## Architecture rules (arch-guard)
+## Architecture rules (importwall)
 
-This project's import boundaries are checked by arch-guard (\`arch-guard.json\`).
+This project's import boundaries are checked by importwall (\`importwall.json\`).
 
-- Before adding or changing an import, call the arch-guard MCP tool \`check_import\` with the file and the import, and follow its answer.
+- Before adding or changing an import, call the importwall MCP tool \`check_import\` with the file and the import, and follow its answer.
 - If it answers FORBIDDEN, do not add the import. Use its hint (move code down a layer, compose in a higher layer), or ask.
 - After a larger change, call \`scan_architecture\` and fix any new violations it reports.
 ${END}`;
 
 const isDir = (p: string) => existsSync(p) && statSync(p).isDirectory();
 
-/** Adds the arch-guard server to an MCP config file, keeping everything else in it. */
+/** Adds the importwall server to an MCP config file, keeping everything else in it. */
 function addMcpServer(file: string, key: 'mcpServers' | 'servers', entry: object): SetupResult {
   const rel = file;
   if (!existsSync(file)) {
@@ -50,7 +50,7 @@ function addMcpServer(file: string, key: 'mcpServers' | 'servers', entry: object
 
   const servers = (parsed[key] ?? {}) as Record<string, unknown>;
   if (servers[SERVER_NAME] !== undefined) {
-    return { file: rel, action: 'unchanged', note: 'already has an arch-guard server' };
+    return { file: rel, action: 'unchanged', note: 'already has an importwall server' };
   }
   parsed[key] = { ...servers, [SERVER_NAME]: entry };
   writeFileSync(file, JSON.stringify(parsed, null, 2) + '\n', 'utf-8');
@@ -75,8 +75,8 @@ function upsertInstructions(file: string): SetupResult {
 }
 
 /**
- * Wires arch-guard into AI coding agents in `dir`: MCP server configs and an instruction block.
- * Never removes or rewrites anything the user wrote; re-running only refreshes arch-guard's own block.
+ * Wires importwall into AI coding agents in `dir`: MCP server configs and an instruction block.
+ * Never removes or rewrites anything the user wrote; re-running only refreshes importwall's own block.
  */
 export function setupAgent(dir: string): SetupResult[] {
   const results: SetupResult[] = [];

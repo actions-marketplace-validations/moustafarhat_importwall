@@ -2,7 +2,7 @@ import type { Violation } from '../types.js';
 
 export function buildSarifReport(violations: Violation[]): string {
   const results = violations.map((v) => ({
-    ruleId: 'arch-guard/boundary-violation',
+    ruleId: 'importwall/boundary-violation',
     level: 'error',
     message: {
       text: `${v.ruleName}: forbidden import "${v.target}".${v.fixHint ? ` Fix hint: ${v.fixHint}` : ''}`,
@@ -24,12 +24,12 @@ export function buildSarifReport(violations: Violation[]): string {
       {
         tool: {
           driver: {
-            name: 'arch-guard',
+            name: 'importwall',
             version: '0.5.0',
-            informationUri: 'https://github.com/arch-guard',
+            informationUri: 'https://github.com/moustafarhat/importwall',
             rules: [
               {
-                id: 'arch-guard/boundary-violation',
+                id: 'importwall/boundary-violation',
                 shortDescription: { text: 'Architecture boundary violation' },
               },
             ],

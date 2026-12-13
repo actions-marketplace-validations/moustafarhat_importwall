@@ -42,11 +42,11 @@ for (const name of PRESET_NAMES) {
     (preset.unrestricted ?? []).forEach(compiles);
   });
 
-  test(`preset "${name}" loads from the CLI and from arch-guard.json`, () => {
+  test(`preset "${name}" loads from the CLI and from importwall.json`, () => {
     assert.ok(isValidPreset(name));
     const fromFlag = loadConfig(makeProject({ 'src/a.ts': '' }), name);
     assert.equal(fromFlag.activePreset, name);
-    const fromFile = loadConfig(makeProject({ 'arch-guard.json': JSON.stringify({ preset: name }) }));
+    const fromFile = loadConfig(makeProject({ 'importwall.json': JSON.stringify({ preset: name }) }));
     assert.equal(fromFile.activePreset, name);
   });
 

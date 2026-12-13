@@ -11,7 +11,7 @@ body:
     id: problem
     attributes:
       label: What problem would this solve?
-      placeholder: In our monorepo, packages import each other by package name (`@acme/ui`), and arch-guard only understands paths.
+      placeholder: In our monorepo, packages import each other by package name (`@acme/ui`), and importwall only understands paths.
     validations:
       required: true
   - type: textarea

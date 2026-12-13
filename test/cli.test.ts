@@ -32,7 +32,7 @@ test('finds every violation in the FSD fixture and exits 1', () => {
 test('baseline suppresses known violations but still fails on new ones', () => {
   const dir = makeProject(FSD_PROJECT);
   assert.equal(cli([dir, '--update-baseline']).code, 0);
-  assert.ok(existsSync(path.join(dir, 'arch-baseline.json')));
+  assert.ok(existsSync(path.join(dir, 'importwall-baseline.json')));
 
   const clean = cli([dir]);
   assert.equal(clean.code, 0, clean.out);
@@ -85,7 +85,7 @@ test('MCP server answers check_import and honours the baseline in scan_architect
 test('--config uses a config file outside the scanned directory', () => {
   const dir = makeProject(FSD_PROJECT);
   const external = path.join(dir, '..', `${path.basename(dir)}-custom.json`);
-  renameSync(path.join(dir, 'arch-guard.json'), external);
+  renameSync(path.join(dir, 'importwall.json'), external);
   writeFileSync(external, JSON.stringify({ rules: [{ name: 'no app', from: 'src/**', deny: ['src/app/**'] }] }));
 
   const { code, out } = cli([dir, '--config', external]);
@@ -95,7 +95,7 @@ test('--config uses a config file outside the scanned directory', () => {
 });
 
 test('setup errors exit 2 with a clear message, not a stack trace', () => {
-  const dir = makeProject({ 'arch-guard.json': '{ broken', 'src/a.ts': '' });
+  const dir = makeProject({ 'importwall.json': '{ broken', 'src/a.ts': '' });
   const cases: [string[], RegExp][] = [
     [[dir], /Invalid JSON/],
     [[dir, '--config', path.join(dir, 'missing.json')], /Config file not found/],
@@ -111,7 +111,7 @@ test('setup errors exit 2 with a clear message, not a stack trace', () => {
 
 test('scans .vue and .svelte files', () => {
   const dir = makeProject({
-    'arch-guard.json': '{ "preset": "fsd" }',
+    'importwall.json': '{ "preset": "fsd" }',
     'src/shared/ui/Button.vue': "<script setup lang=\"ts\">\nimport { x } from '../../pages/home';\n</script>\n",
     'src/entities/user/Card.svelte': "<script>\n  import { y } from '../../features/auth';\n</script>\n",
     'src/pages/home/index.ts': 'export const x = 1;',
@@ -143,7 +143,7 @@ test('MCP reports a config broken mid-session as a tool error and keeps serving'
     const ok = await call(1, 'tools/call', { name: 'scan_architecture', arguments: {} });
     assert.equal(ok.result.isError, undefined);
 
-    writeFileSync(path.join(dir, 'arch-guard.json'), '{ broken');
+    writeFileSync(path.join(dir, 'importwall.json'), '{ broken');
     const failed = await call(2, 'tools/call', { name: 'scan_architecture', arguments: {} });
     assert.equal(failed.result.isError, true);
     assert.match(failed.result.content[0].text, /^ERROR: Invalid JSON/);
@@ -156,7 +156,7 @@ test('MCP reports a config broken mid-session as a tool error and keeps serving'
 });
 
 test('MCP startup rejects a broken config', () => {
-  const dir = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ broken' });
+  const dir = makeProject({ ...FSD_PROJECT, 'importwall.json': '{ broken' });
   const { code, out } = cli(['mcp', dir], '');
   assert.equal(code, 2, out);
   assert.match(out, /Invalid JSON/);
@@ -191,13 +191,13 @@ test('warns on stderr when tsconfig cannot be read, keeping SARIF on stdout vali
   assert.equal(JSON.parse(r.stdout).version, '2.1.0');
 });
 
-test('"crossImports" in arch-guard.json reaches the fsd preset, and bad values are rejected', () => {
-  const relaxed = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "crossImports": "public-api" }' });
+test('"crossImports" in importwall.json reaches the fsd preset, and bad values are rejected', () => {
+  const relaxed = makeProject({ ...FSD_PROJECT, 'importwall.json': '{ "preset": "fsd", "crossImports": "public-api" }' });
   const r = cli([relaxed]);
   // The cart -> auth import through auth's index is allowed again; the internal one still is not.
   assert.equal(countViolations(r.out), FSD_VIOLATIONS - 1, r.out);
 
-  const bad = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "crossImports": "sometimes" }' });
+  const bad = makeProject({ ...FSD_PROJECT, 'importwall.json': '{ "preset": "fsd", "crossImports": "sometimes" }' });
   const b = cli([bad]);
   assert.equal(b.code, 2, b.out);
   assert.match(b.out, /Invalid "crossImports": "sometimes"/);
@@ -220,10 +220,10 @@ test('says how many files no rule checked, in the CLI and in MCP', () => {
   assert.deepEqual(scan.notCheckedByAnyRule, { count: 2, byDirectory: [{ directory: 'src/components', count: 2 }] });
 });
 
-test('"unrestricted" in arch-guard.json adds to the preset and moves files out of the warning', () => {
+test('"unrestricted" in importwall.json adds to the preset and moves files out of the warning', () => {
   const dir = makeProject({
     ...FSD_PROJECT,
-    'arch-guard.json': '{ "preset": "fsd", "unrestricted": ["scripts/**"] }',
+    'importwall.json': '{ "preset": "fsd", "unrestricted": ["scripts/**"] }',
     'app/page.tsx': "import { HomePage } from '../src/pages/home';\nexport default HomePage;\n",
     'scripts/seed.ts': 'export {};\n',
     'src/components/card.tsx': 'export const Card = 1;\n',
@@ -237,7 +237,7 @@ test('"unrestricted" in arch-guard.json adds to the preset and moves files out o
   assert.deepEqual(scan.unrestrictedByConfig, { count: 2, patterns: ['app/**', 'pages/**', 'scripts/**'] });
   assert.equal(scan.notCheckedByAnyRule.count, 1);
 
-  const bad = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "unrestricted": "scripts/**" }' });
+  const bad = makeProject({ ...FSD_PROJECT, 'importwall.json': '{ "preset": "fsd", "unrestricted": "scripts/**" }' });
   const b = cli([bad]);
   assert.equal(b.code, 2, b.out);
   assert.match(b.out, /Invalid "unrestricted"/);

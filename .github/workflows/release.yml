@@ -67,13 +67,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
           npm init -y > /dev/null
-          npm install "$GITHUB_WORKSPACE"/arch-guard-*.tgz
-          npx arch-guard --version
-          npx arch-guard --help > /dev/null
+          npm install "$GITHUB_WORKSPACE"/importwall-*.tgz
+          npx importwall --version
+          npx importwall --help > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: npm-package
-          path: arch-guard-*.tgz
+          path: importwall-*.tgz
           if-no-files-found: error
 
   release:
@@ -101,7 +101,7 @@ jobs:
         if: vars.NPM_PUBLISH == 'true' && !github.event.repository.private
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish arch-guard-*.tgz --provenance --access public
+        run: npm publish importwall-*.tgz --provenance --access public
 
       - name: Release notes from CHANGELOG.md
         run: |
@@ -116,10 +116,10 @@ jobs:
 
           | Use | How |
           | :-- | :-- |
-          | CLI | \`npx arch-guard@$VERSION --preset fsd\` |
-          | AI agents (MCP) | \`npx arch-guard@$VERSION init --agent\` |
+          | CLI | \`npx importwall@$VERSION --preset fsd\` |
+          | AI agents (MCP) | \`npx importwall@$VERSION init --agent\` |
           | GitHub Action | \`uses: ${GITHUB_REPOSITORY}@v$VERSION\` (or \`@v${VERSION%%.*}\` for the latest ${VERSION%%.*}.x) |
-          | Without npm | download \`arch-guard-$VERSION.tgz\` below and run \`npm install -g ./arch-guard-$VERSION.tgz\` |
+          | Without npm | download \`importwall-$VERSION.tgz\` below and run \`npm install -g ./importwall-$VERSION.tgz\` |
           EOF
 
       - uses: softprops/action-gh-release@v3
@@ -127,10 +127,10 @@ jobs:
           tag_name: v${{ env.VERSION }}
           name: v${{ env.VERSION }}
           body_path: notes.md
-          files: arch-guard-*.tgz
+          files: importwall-*.tgz
           generate_release_notes: true
 
-      # GitHub Actions users pin the major version (uses: owner/arch-guard@v1); keep that tag on the latest release.
+      # GitHub Actions users pin the major version (uses: owner/importwall@v1); keep that tag on the latest release.
       - name: Move the major version tag
         run: |
           major="v${VERSION%%.*}"

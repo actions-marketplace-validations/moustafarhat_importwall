@@ -10,7 +10,7 @@ try {
   const cause = error instanceof Error ? error.message : String(error);
   console.error(
     [
-      'arch-guard: could not load the oxc-parser engine (native binary or WebAssembly fallback).',
+      'importwall: could not load the oxc-parser engine (native binary or WebAssembly fallback).',
       `  Reason: ${cause}`,
       '  Try: reinstall without --omit=optional so "@oxc-parser/binding-wasm32-wasi" is present,',
       '       or allow the native "@oxc-parser/binding-*" package in your OS application control policy.',

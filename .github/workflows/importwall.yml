@@ -1,4 +1,4 @@
-name: 🛡️ Arch Guard
+name: 🛡️ importwall
 
 # Dogfooding: runs this repository's own action (action.yml) on its own code.
 on:
@@ -12,7 +12,7 @@ permissions:
   security-events: write
 
 jobs:
-  arch-guard:
+  importwall:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

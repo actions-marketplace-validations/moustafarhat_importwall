@@ -1,4 +1,4 @@
-import type { ArchGuardConfig, PresetName } from './types.js';
+import type { ImportwallConfig, PresetName } from './types.js';
 
 /**
  * Next.js routing folders at the project root. With FSD on Next.js they sit above every layer in src/:
@@ -6,7 +6,7 @@ import type { ArchGuardConfig, PresetName } from './types.js';
  */
 const NEXT_ROUTING = ['app/**', 'pages/**'];
 
-export const PRESETS: Record<PresetName, ArchGuardConfig> = {
+export const PRESETS: Record<PresetName, ImportwallConfig> = {
   fsd: {
     rules: [
       {

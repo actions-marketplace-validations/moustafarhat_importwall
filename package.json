@@ -1,5 +1,5 @@
 {
-  "name": "arch-guard",
+  "name": "importwall",
   "version": "1.0.0",
   "description": "Import boundaries for JS/TS projects: presets for Feature-Sliced Design, Next.js and clean architecture, a baseline for existing code, a GitHub Action, and an MCP server that lets AI coding agents check an import before writing it.",
   "keywords": [
@@ -21,19 +21,19 @@
     "typescript",
     "cli"
   ],
-  "homepage": "https://github.com/moustafarhat/arch-guard#readme",
+  "homepage": "https://github.com/moustafarhat/importwall#readme",
   "bugs": {
-    "url": "https://github.com/moustafarhat/arch-guard/issues"
+    "url": "https://github.com/moustafarhat/importwall/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moustafarhat/arch-guard.git"
+    "url": "git+https://github.com/moustafarhat/importwall.git"
   },
   "license": "MIT",
   "author": "moustafarhat",
   "type": "module",
   "bin": {
-    "arch-guard": "dist/index.js"
+    "importwall": "dist/index.js"
   },
   "files": [
     "dist",

@@ -1,4 +1,4 @@
-name: arch-guard
+name: importwall
 description: Check import boundaries in JS/TS projects (FSD, Next.js, clean, monorepo) and comment on the pull request.
 author: moustafarhat
 branding:
@@ -10,7 +10,7 @@ inputs:
     description: Project directory to check, relative to the repository root.
     default: '.'
   config:
-    description: Path to an arch-guard config file. Default is <directory>/arch-guard.json.
+    description: Path to an importwall config file. Default is <directory>/importwall.json.
     default: ''
   preset:
     description: 'Built-in preset to use: fsd, nextjs-app, clean or monorepo.'
@@ -42,45 +42,45 @@ runs:
       with:
         node-version: 22
 
-    - name: Build arch-guard
+    - name: Build importwall
       shell: bash
       working-directory: ${{ github.action_path }}
       run: |
         npm ci --no-audit --no-fund
         npm run build
 
-    - name: Run arch-guard
+    - name: Run importwall
       id: run
       shell: bash
       env:
-        AG_BIN: ${{ github.action_path }}/dist/index.js
-        AG_DIR: ${{ inputs.directory }}
-        AG_CONFIG: ${{ inputs.config }}
-        AG_PRESET: ${{ inputs.preset }}
-        AG_OUT: ${{ runner.temp }}/arch-guard
+        IW_BIN: ${{ github.action_path }}/dist/index.js
+        IW_DIR: ${{ inputs.directory }}
+        IW_CONFIG: ${{ inputs.config }}
+        IW_PRESET: ${{ inputs.preset }}
+        IW_OUT: ${{ runner.temp }}/importwall
       run: |
         set +e
-        mkdir -p "$AG_OUT"
-        args=("$AG_DIR")
-        [ -n "$AG_CONFIG" ] && args+=(--config "$AG_CONFIG")
-        [ -n "$AG_PRESET" ] && args+=(--preset "$AG_PRESET")
+        mkdir -p "$IW_OUT"
+        args=("$IW_DIR")
+        [ -n "$IW_CONFIG" ] && args+=(--config "$IW_CONFIG")
+        [ -n "$IW_PRESET" ] && args+=(--preset "$IW_PRESET")
 
         # Terminal report in the log; the exit code decides pass/fail.
-        node "$AG_BIN" "${args[@]}"
+        node "$IW_BIN" "${args[@]}"
         code=$?
-        node "$AG_BIN" "${args[@]}" --pr-comment --out "$AG_OUT/comment.md" > /dev/null
-        node "$AG_BIN" "${args[@]}" --format sarif --out "$AG_OUT/results.sarif" > /dev/null
+        node "$IW_BIN" "${args[@]}" --pr-comment --out "$IW_OUT/comment.md" > /dev/null
+        node "$IW_BIN" "${args[@]}" --format sarif --out "$IW_OUT/results.sarif" > /dev/null
 
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-        echo "out=$AG_OUT" >> "$GITHUB_OUTPUT"
+        echo "out=$IW_OUT" >> "$GITHUB_OUTPUT"
 
     - name: Upload SARIF
-      if: always() && inputs.sarif == 'true' && hashFiles(format('{0}/arch-guard/results.sarif', runner.temp)) != ''
+      if: always() && inputs.sarif == 'true' && hashFiles(format('{0}/importwall/results.sarif', runner.temp)) != ''
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.run.outputs.out }}/results.sarif
-        category: arch-guard
+        category: importwall
         token: ${{ inputs.github-token }}
 
     - name: Comment on the pull request
@@ -93,7 +93,7 @@ runs:
         github-token: ${{ inputs.github-token }}
         script: |
           const fs = require('node:fs');
-          const marker = '<!-- arch-guard-report -->';
+          const marker = '<!-- importwall-report -->';
           const { owner, repo } = context.repo;
           const issue_number = context.issue.number;
 
@@ -103,7 +103,7 @@ runs:
           if (process.env.EXIT_CODE === '0') {
             // Clean now: update an earlier report instead of leaving stale violations, but don't add noise.
             if (existing) {
-              const body = `${marker}\n## 🛡️ arch-guard\n\n✅ No new architecture violations.`;
+              const body = `${marker}\n## 🛡️ importwall\n\n✅ No new architecture violations.`;
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             }
             return;
@@ -127,5 +127,5 @@ runs:
           0) echo "No new architecture violations." ;;
           1) echo "New architecture violations found. See the log above or the PR comment."
              [ "$FAIL_ON_VIOLATIONS" = "true" ] && exit 1 || exit 0 ;;
-          *) echo "arch-guard could not run (setup error). See the 'Run arch-guard' step."; exit 1 ;;
+          *) echo "importwall could not run (setup error). See the 'Run importwall' step."; exit 1 ;;
         esac

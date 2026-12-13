@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PRESETS, isValidPreset } from './presets.js';
-import type { ArchGuardConfig, FeatureIsolationConfig, PresetName } from './types.js';
+import type { ImportwallConfig, FeatureIsolationConfig, PresetName } from './types.js';
 
-export const CONFIG_FILENAME = 'arch-guard.json';
+export const CONFIG_FILENAME = 'importwall.json';
 
 function normalizeIsolations(
   iso?: FeatureIsolationConfig | FeatureIsolationConfig[]
@@ -13,9 +13,9 @@ function normalizeIsolations(
 }
 
 export function resolveEffectiveConfig(
-  rawConfig: ArchGuardConfig,
+  rawConfig: ImportwallConfig,
   cliPreset?: PresetName
-): { effective: ArchGuardConfig; activePreset?: PresetName } {
+): { effective: ImportwallConfig; activePreset?: PresetName } {
   const activePreset = cliPreset ?? rawConfig.preset;
   const presetConfig = activePreset ? PRESETS[activePreset] : undefined;
 
@@ -45,7 +45,7 @@ export function loadConfig(
   targetDir: string,
   cliPreset?: string,
   configFile?: string
-): { config: ArchGuardConfig; fromFile: boolean; activePreset?: PresetName; configPath?: string } {
+): { config: ImportwallConfig; fromFile: boolean; activePreset?: PresetName; configPath?: string } {
   if (cliPreset !== undefined && !isValidPreset(cliPreset)) {
     throw new ConfigError(`Unknown preset "${cliPreset}". Use one of: ${Object.keys(PRESETS).join(', ')}.`);
   }
@@ -57,9 +57,9 @@ export function loadConfig(
   }
 
   if (existsSync(configPath)) {
-    let parsed: ArchGuardConfig;
+    let parsed: ImportwallConfig;
     try {
-      parsed = JSON.parse(readFileSync(configPath, 'utf-8')) as ArchGuardConfig;
+      parsed = JSON.parse(readFileSync(configPath, 'utf-8')) as ImportwallConfig;
     } catch (error) {
       throw new ConfigError(`Invalid JSON in ${configPath}: ${error instanceof Error ? error.message : error}`);
     }
@@ -102,14 +102,14 @@ export function loadConfig(
   return { config: effective, fromFile: false, activePreset };
 }
 
-/** Writes a starter arch-guard.json, unless one exists: an existing config is never overwritten. */
+/** Writes a starter importwall.json, unless one exists: an existing config is never overwritten. */
 export function initConfig(
   targetDir: string,
   preset: PresetName = 'clean'
 ): { configPath: string; created: boolean } {
   const configPath = path.join(targetDir, CONFIG_FILENAME);
   if (existsSync(configPath)) return { configPath, created: false };
-  const starter: ArchGuardConfig = {
+  const starter: ImportwallConfig = {
     preset,
     rules: [
       {
