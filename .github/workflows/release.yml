@@ -89,19 +89,21 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24 # ships npm 11; trusted publishing needs npm >= 11.5.1
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@v8
         with:
           name: npm-package
 
-      # npm is opt-in: set the repository variable NPM_PUBLISH=true (and the NPM_TOKEN secret, or an npm
-      # trusted publisher) once the repo is public. Provenance needs a public repository.
+      # npm is opt-in: set the repository variable NPM_PUBLISH=true once the repo is public.
+      # Publishing uses npm trusted publishing (OIDC through id-token: write), so no npm token is stored:
+      # npmjs.com > importwall > Settings > Trusted Publisher > GitHub Actions, workflow release.yml.
       - name: Publish to npm
         if: vars.NPM_PUBLISH == 'true' && !github.event.repository.private
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish importwall-*.tgz --provenance --access public
+        run: |
+          npm --version
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number);if(a<11||(a===11&&(b<5||(b===5&&c<1)))){console.error('npm '+process.argv[1]+' is too old for trusted publishing (needs 11.5.1+)');process.exit(1)}" "$(npm --version)"
+          npm publish importwall-*.tgz --provenance --access public
 
       - name: Release notes from CHANGELOG.md
         run: |
