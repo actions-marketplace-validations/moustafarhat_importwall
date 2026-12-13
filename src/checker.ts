@@ -159,6 +159,9 @@ export interface CoverageSummary {
   uncoveredCount: number;
   /** Uncovered files grouped by their first two path segments, largest group first. */
   byDirectory: { directory: string; count: number }[];
+  /** Files no rule checks that the config marks as unrestricted on purpose. */
+  unrestrictedCount: number;
+  unrestrictedPatterns: string[];
 }
 
 /** A deny entry with glob characters (src/features/**) targets project files; a bare name targets a package. */
@@ -184,11 +187,15 @@ export function summarizeCoverage(files: string[], config: ArchGuardConfig): Cov
     .filter((iso) => iso.enabled)
     .map((iso) => iso.pattern.replace(/\/\*.*$/, ''));
 
-  const uncovered = files.filter(
+  const unrestrictedPatterns = config.unrestricted ?? [];
+  const isUnrestricted = unrestrictedPatterns.length > 0 ? picomatch(unrestrictedPatterns) : () => false;
+
+  const notChecked = files.filter(
     (file) =>
       !fromMatchers.some((isMatch) => isMatch(file)) &&
       !sliceRoots.some((root) => getFeatureName(file, root) !== null)
   );
+  const uncovered = notChecked.filter((file) => !isUnrestricted(file));
 
   const counts = new Map<string, number>();
   for (const file of uncovered) {
@@ -203,5 +210,7 @@ export function summarizeCoverage(files: string[], config: ArchGuardConfig): Cov
     byDirectory: [...counts.entries()]
       .map(([directory, count]) => ({ directory, count }))
       .sort((a, b) => b.count - a.count || a.directory.localeCompare(b.directory)),
+    unrestrictedCount: notChecked.length - uncovered.length,
+    unrestrictedPatterns,
   };
 }

@@ -28,6 +28,11 @@ export interface ArchGuardConfig {
   isolateFeatures?: FeatureIsolationConfig | FeatureIsolationConfig[];
   /** Overrides crossImports on every isolation, including the preset's. */
   crossImports?: CrossImportMode;
+  /**
+   * Globs for files that have no restrictions on purpose (e.g. Next.js app/ above all FSD layers).
+   * They are reported as unrestricted by config instead of "not checked". Rules that match them still apply.
+   */
+  unrestricted?: string[];
 }
 
 export interface ExtractedImport {

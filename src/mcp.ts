@@ -147,9 +147,10 @@ export function startMcpServer(targetDir: string, configFile?: string) {
                 totalFiles: files.length,
                 baselineSuppressed: suppressedCount,
                 ...(tsResolver.warnings.length > 0 ? { tsconfigWarnings: tsResolver.warnings } : {}),
-                notCheckedByAnyRule: (({ uncoveredCount, byDirectory }) => ({ count: uncoveredCount, byDirectory }))(
-                  summarizeCoverage(files, config)
-                ),
+                ...(({ uncoveredCount, byDirectory, unrestrictedCount, unrestrictedPatterns }) => ({
+                  notCheckedByAnyRule: { count: uncoveredCount, byDirectory },
+                  unrestrictedByConfig: { count: unrestrictedCount, patterns: unrestrictedPatterns },
+                }))(summarizeCoverage(files, config)),
                 violations,
               },
               null,

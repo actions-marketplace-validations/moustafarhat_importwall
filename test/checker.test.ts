@@ -115,12 +115,14 @@ test('summarizeCoverage lists files no rule applies to, grouped by directory', (
   ];
   assert.deepEqual(summarizeCoverage(files, PRESETS.fsd), {
     totalFiles: 7,
-    uncoveredCount: 5,
+    uncoveredCount: 4,
     byDirectory: [
       { directory: 'src/components', count: 3 },
       { directory: '.', count: 1 },
-      { directory: 'app', count: 1 },
     ],
+    // app/page.tsx: the fsd preset marks Next.js routing folders as unrestricted on purpose
+    unrestrictedCount: 1,
+    unrestrictedPatterns: ['app/**', 'pages/**'],
   });
 });
 
@@ -137,4 +139,15 @@ test('summarizeCoverage ignores rules that only ban packages', () => {
   };
   const summary = summarizeCoverage(['src/shared/a.ts', 'src/components/b.tsx'], config);
   assert.deepEqual(summary.byDirectory, [{ directory: 'src/components', count: 1 }]);
+});
+
+test('rules still apply to files marked unrestricted', () => {
+  const config: ArchGuardConfig = {
+    ...PRESETS.fsd,
+    rules: [...(PRESETS.fsd.rules ?? []), { name: 'thin routes', from: 'app/**', deny: ['src/features/**'] }],
+  };
+  const v = checkArchitecture(new Map([['app/page.tsx', at('../src/features/cart')]]), config);
+  assert.deepEqual(v.map((x) => x.ruleName), ['thin routes']);
+  // ...and a file a rule applies to counts as checked, not as unrestricted
+  assert.equal(summarizeCoverage(['app/page.tsx'], config).unrestrictedCount, 0);
 });

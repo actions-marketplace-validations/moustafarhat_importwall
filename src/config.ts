@@ -33,6 +33,7 @@ export function resolveEffectiveConfig(
         ...normalizeIsolations(rawConfig.isolateFeatures),
       ],
       ...(rawConfig.crossImports !== undefined ? { crossImports: rawConfig.crossImports } : {}),
+      unrestricted: [...(presetConfig.unrestricted ?? []), ...(rawConfig.unrestricted ?? [])],
     },
   };
 }
@@ -66,6 +67,12 @@ export function loadConfig(
       throw new ConfigError(
         `Unknown preset "${parsed.preset}" in ${configPath}. Use one of: ${Object.keys(PRESETS).join(', ')}.`
       );
+    }
+    if (
+      parsed.unrestricted !== undefined &&
+      !(Array.isArray(parsed.unrestricted) && parsed.unrestricted.every((g) => typeof g === 'string'))
+    ) {
+      throw new ConfigError(`Invalid "unrestricted" in ${configPath}: expected an array of glob strings.`);
     }
     if (parsed.crossImports !== undefined && parsed.crossImports !== 'forbid' && parsed.crossImports !== 'public-api') {
       throw new ConfigError(

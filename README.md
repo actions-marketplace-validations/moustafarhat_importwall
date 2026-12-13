@@ -59,10 +59,21 @@ A pass only covers files that some rule applies to. arch-guard says how many fil
 folder outside your layers (for example `src/components` next to FSD layers) is not mistaken for clean:
 
 ```
-ℹ️  113 of 633 files are not checked by any rule: src/components (90), app (20), +2 more
+ℹ️  142 of 634 files are not checked by any rule: src/components (110), locales (10), scripts (8), . (6), +4 more
+   167 files are unrestricted by config: app/**, pages/**
 ```
 
-The MCP `scan_architecture` result carries the same numbers in `notCheckedByAnyRule`.
+Some files have no restrictions on purpose. List them under `unrestricted` and they move from the warning to
+the second line, so the decision is written down and reviewed like any other config change:
+
+```json
+{ "preset": "fsd", "unrestricted": ["scripts/**", "emails/**"] }
+```
+
+The `fsd` preset already marks the Next.js routing folders `app/**` and `pages/**` as unrestricted.
+`unrestricted` only affects this report: a rule whose `from` matches such a file still applies.
+
+The MCP `scan_architecture` result carries the same numbers in `notCheckedByAnyRule` and `unrestrictedByConfig`.
 
 ## Exit codes
 

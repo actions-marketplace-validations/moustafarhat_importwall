@@ -51,6 +51,8 @@ export const PRESETS: Record<PresetName, ArchGuardConfig> = {
       { enabled: true, pattern: 'src/widgets/*', publicEntry: 'index', crossImports: 'forbid' },
       { enabled: true, pattern: 'src/pages/*', publicEntry: 'index', crossImports: 'forbid' },
     ],
+    // The routing folders are the top of the stack: they may import anything, by design.
+    unrestricted: NEXT_ROUTING,
   },
 
   'nextjs-app': {

@@ -219,3 +219,26 @@ test('says how many files no rule checked, in the CLI and in MCP', () => {
   const scan = JSON.parse(JSON.parse(cli(['mcp', dir], JSON.stringify(request) + '\n').out.trim()).result.content[0].text);
   assert.deepEqual(scan.notCheckedByAnyRule, { count: 2, byDirectory: [{ directory: 'src/components', count: 2 }] });
 });
+
+test('"unrestricted" in arch-guard.json adds to the preset and moves files out of the warning', () => {
+  const dir = makeProject({
+    ...FSD_PROJECT,
+    'arch-guard.json': '{ "preset": "fsd", "unrestricted": ["scripts/**"] }',
+    'app/page.tsx': "import { HomePage } from '../src/pages/home';\nexport default HomePage;\n",
+    'scripts/seed.ts': 'export {};\n',
+    'src/components/card.tsx': 'export const Card = 1;\n',
+  });
+  const r = cli([dir]);
+  assert.match(r.out, /1 of 11 files are not checked by any rule: src\/components \(1\)/, r.out);
+  assert.match(r.out, /2 files are unrestricted by config: app\/\*\*, pages\/\*\*, scripts\/\*\*/, r.out);
+
+  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'scan_architecture', arguments: {} } };
+  const scan = JSON.parse(JSON.parse(cli(['mcp', dir], JSON.stringify(request) + '\n').out.trim()).result.content[0].text);
+  assert.deepEqual(scan.unrestrictedByConfig, { count: 2, patterns: ['app/**', 'pages/**', 'scripts/**'] });
+  assert.equal(scan.notCheckedByAnyRule.count, 1);
+
+  const bad = makeProject({ ...FSD_PROJECT, 'arch-guard.json': '{ "preset": "fsd", "unrestricted": "scripts/**" }' });
+  const b = cli([bad]);
+  assert.equal(b.code, 2, b.out);
+  assert.match(b.out, /Invalid "unrestricted"/);
+});

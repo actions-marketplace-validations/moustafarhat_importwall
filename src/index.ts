@@ -47,7 +47,17 @@ Exit codes: 0 no new violations · 1 new violations found · 2 setup error
 const COVERAGE_GROUPS_SHOWN = 4;
 
 function printCoverage(coverage: CoverageSummary) {
-  if (coverage.uncoveredCount === 0) return;
+  if (coverage.uncoveredCount > 0) printUncovered(coverage);
+  if (coverage.unrestrictedCount > 0) {
+    console.log(
+      pc.dim(
+        `   ${coverage.unrestrictedCount} files are unrestricted by config: ${coverage.unrestrictedPatterns.join(', ')}`
+      ) + '\n'
+    );
+  }
+}
+
+function printUncovered(coverage: CoverageSummary) {
   const shown = coverage.byDirectory.slice(0, COVERAGE_GROUPS_SHOWN).map((g) => `${g.directory} (${g.count})`);
   const more = coverage.byDirectory.length - shown.length;
   console.log(
