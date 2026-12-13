@@ -26,20 +26,28 @@ jobs:
           npm ci || npm install
           npm run build
 
+      # arch-guard exits 1 on violations and 2 on setup errors. Run both reports regardless,
+      # keep the first exit code, and decide pass/fail in the last step.
       - name: Run arch-guard (PR Comment + SARIF)
         id: guard
-        continue-on-error: true
+        shell: bash
         run: |
+          set +e
           node dist/index.js --pr-comment --out arch-violations.md
-          node dist/index.js --format sarif --out arch-results.sarif || true
+          code=$?
+          node dist/index.js --format sarif --out arch-results.sarif
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
 
+      # Code Scanning needs GitHub Advanced Security on private repositories; don't fail the job without it.
       - name: Upload SARIF to GitHub Code Scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('arch-results.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: arch-results.sarif
 
       - name: Post or Update PR Comment with Mermaid Graph
+        if: always() && hashFiles('arch-violations.md') != ''
         uses: actions/github-script@v7
         with:
           script: |
@@ -72,7 +80,11 @@ jobs:
             }
 
       - name: Fail job if new architecture violations exist
-        if: steps.guard.outcome == 'failure'
+        if: always() && steps.guard.outputs.exit_code != '0'
         run: |
-          echo "Architecture violations detected! See the PR comment or Code Scanning annotations."
+          if [ "${{ steps.guard.outputs.exit_code }}" = "2" ]; then
+            echo "arch-guard could not run (setup error). See the 'Run arch-guard' step log."
+          else
+            echo "Architecture violations detected! See the PR comment or Code Scanning annotations."
+          fi
           exit 1
