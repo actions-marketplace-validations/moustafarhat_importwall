@@ -27,7 +27,7 @@ function getLineNumber(code: string, offset: number): number {
   return line;
 }
 
-const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 
 /** Returns the <script> blocks of a .vue/.svelte file with a parseable virtual filename and line offset. */
 export function extractScriptBlocks(source: string): { filename: string; code: string; lineOffset: number }[] {

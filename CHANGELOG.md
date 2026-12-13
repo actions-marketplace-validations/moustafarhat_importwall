@@ -6,7 +6,11 @@ All notable changes to importwall are listed here. The format follows [Keep a Ch
 
 ## [1.0.1] - 2026-12-13
 
-First release on npm: `npx importwall` now works. No code changes since 1.0.0.
+First release on npm: `npx importwall` now works.
+
+### Fixed
+
+- In `.vue` and `.svelte` files, a closing tag with whitespace before `>` (`</script >`) made importwall miss every import in the file.
 
 ## [1.0.0] - 2026-12-13
 

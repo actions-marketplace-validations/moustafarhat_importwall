@@ -188,7 +188,10 @@ export function loadTsConfigResolver(targetDir: string): TsConfigResolver {
         const firstTarget = alias.targets[0];
         if (!firstTarget) continue;
         const matched = alias.wildcard ? specifier.slice(alias.prefix.length, specifier.length - alias.suffix.length) : '';
-        return path.posix.normalize(firstTarget.replace('*', matched)).replace(/^\.\//, '');
+        // tsconfig allows at most one '*' per target; substitute it explicitly.
+        const star = firstTarget.indexOf('*');
+        const target = star === -1 ? firstTarget : firstTarget.slice(0, star) + matched + firstTarget.slice(star + 1);
+        return path.posix.normalize(target).replace(/^\.\//, '');
       }
       return null;
     },
